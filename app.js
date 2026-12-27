@@ -193,6 +193,18 @@ async function adminDashboard() {
       } catch (error) { notify(error.message); }
     });
   });
+  document.querySelectorAll('[data-remove-team]').forEach(button => {
+    button.addEventListener('click', async () => {
+      const team = teams.find(item => item.id === button.dataset.removeTeam);
+      if (!team || !confirm(`Remove “${team.name}” and all of its members? This cannot be undone.`)) return;
+      button.disabled = true;
+      try {
+        await api('removeTeam', { teamId: team.id }, sessionStorage.getItem('matrix26.admin'));
+        await adminDashboard();
+        notify(`Team ${team.name} removed.`);
+      } catch (error) { button.disabled = false; notify(error.message); }
+    });
+  });
   fx.view('admin');
 }
 function timelineEditorCard(event) {
@@ -206,7 +218,7 @@ function adminCard(team) {
   const logins = team.members.reduce((count, member) => count + (member.loginCount || 0), 0);
   const domains = ['', 'AI in Agriculture', 'AI in Disaster Management'];
   return `<article class="card team-card" data-search="${esc(searchText(team))}">
-    <header class="team-head"><h3>${esc(team.name)}</h3><span class="label tag">${esc(team.code)}</span></header>
+    <header class="team-head"><h3>${esc(team.name)}</h3><div class="team-admin-actions"><span class="label tag">${esc(team.code)}</span><button class="button hot team-remove-button" type="button" data-remove-team="${esc(team.id)}">Remove team</button></div></header>
     <p class="captain"><span class="label">Team captain</span><strong>★ ${esc(captain?.name || '—')}</strong></p>
     <span class="label">Members · ${team.members.length} of 4</span>
     <ul class="roster">${team.members.map(member => `<li><span class="avatar">${esc(initials(member.name))}</span><div><strong>${esc(member.name)}</strong><small>${esc(member.email)}</small></div><span class="label">${roleName(member)}</span></li>`).join('')}</ul>

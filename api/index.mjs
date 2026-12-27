@@ -131,8 +131,15 @@ export default {
         return json(200, { ok: true });
       }
 
-      if (action === 'adminData' || action === 'saveStatement' || action === 'saveTimeline') {
+      if (action === 'adminData' || action === 'saveStatement' || action === 'saveTimeline' || action === 'removeTeam') {
         if (session?.type !== 'admin') return json(401, { error: 'Admin sign-in required.' });
+        if (action === 'removeTeam') {
+          const teamId = String(input.teamId || '');
+          if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(teamId)) return json(400, { error: 'A valid team ID is required.' });
+          const removed = await db(`teams?id=eq.${encodeURIComponent(teamId)}&select=id`, { method: 'DELETE', headers: { prefer: 'return=representation' } });
+          if (!removed.length) return json(404, { error: 'That team was not found. Refresh the list.' });
+          return json(200, { ok: true });
+        }
         if (action === 'saveStatement') {
           const domain = String(input.domain || ''), problem = String(input.problem || '').trim();
           if (problem.length > 600 || domain.length > 80) return json(400, { error: 'Statement is too long.' });
