@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2ecdf">
+  <meta name="description" content="ByteStorm 2026 team portal">
+  <title>ByteStorm — Team Portal</title>
+  <script>
+    (() => {
+      // keep relative file paths working when the page is served at /admin/
+      if (location.pathname.endsWith('/admin/')) history.replaceState(null, '', location.pathname.slice(0, -1) + location.search);
+      let saved;
+      try { saved = localStorage.getItem('bytestorm.theme'); } catch {}
+      document.documentElement.dataset.theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="curtain" aria-hidden="true"><i></i><i></i><i></i></div>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="ByteStorm home">ByteStorm<sup>26</sup></a>
+    <span class="top-note">VJEC hackathon · team portal</span>
+    <div class="top-actions"><button class="pill" id="themeToggle" type="button"></button></div>
+  </header>
+  <div class="ticker" aria-hidden="true"><div></div></div>
+  <main id="app"></main>
+  <footer><span>VJEC · ByteStorm 2026</span><span>MATLAB &amp; Simulink AI Engineering Hackathon</span></footer>
+  <a class="admin-access" href="/admin" aria-label="Open admin access">Admin access <span aria-hidden="true">↗</span></a>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="fx.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
