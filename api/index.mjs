@@ -118,6 +118,11 @@ export default {
         return json(200, { team, memberId: session.memberId });
       }
 
+      if (action === 'timeline') {
+        const rows = await db('timeline_events?select=id,title,date_label,details,sort_order&order=sort_order.asc');
+        return json(200, { events: rows.map(event => ({ id: event.id, title: event.title, dateLabel: event.date_label, details: event.details, sortOrder: event.sort_order })) });
+      }
+
       if (action === 'toggleTask') {
         if (session?.type !== 'team' || !Array.isArray(input.tasks) || input.tasks.length !== 3 || input.tasks.some(value => typeof value !== 'boolean')) return json(401, { error: 'Sign in again to continue.' });
         const members = await db(`members?team_id=eq.${session.teamId}&select=id`);
@@ -126,7 +131,7 @@ export default {
         return json(200, { ok: true });
       }
 
-      if (action === 'adminData' || action === 'saveStatement') {
+      if (action === 'adminData' || action === 'saveStatement' || action === 'saveTimeline') {
         if (session?.type !== 'admin') return json(401, { error: 'Admin sign-in required.' });
         if (action === 'saveStatement') {
           const domain = String(input.domain || ''), problem = String(input.problem || '').trim();
@@ -134,9 +139,23 @@ export default {
           await db(`teams?id=eq.${encodeURIComponent(input.teamId)}`, { method: 'PATCH', body: JSON.stringify({ domain, problem }) });
           return json(200, { ok: true });
         }
+        if (action === 'saveTimeline') {
+          if (!Array.isArray(input.events) || input.events.length > 30) return json(400, { error: 'The timeline must contain 30 events or fewer.' });
+          const events = input.events.map((event, index) => ({
+            id: String(event.id || ''), title: String(event.title || '').trim(), date_label: String(event.dateLabel || '').trim(),
+            details: String(event.details || '').trim(), sort_order: index + 1
+          }));
+          const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+          if (events.some(event => !uuid.test(event.id) || !event.title || event.title.length > 120 || !event.date_label || event.date_label.length > 80 || !event.details || event.details.length > 600)) return json(400, { error: 'Each event needs a valid ID, date, title, and details within the field limits.' });
+          if (events.length) await db('timeline_events?on_conflict=id', { method: 'POST', headers: { prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(events) });
+          const ids = events.map(event => event.id);
+          await db(ids.length ? `timeline_events?id=not.in.(${ids.join(',')})` : 'timeline_events?id=not.is.null', { method: 'DELETE' });
+          return json(200, { ok: true });
+        }
         const teams = await db('teams?select=*&order=created_at.desc');
         const members = teams.length ? await db(`members?team_id=in.(${teams.map(team => team.id).join(',')})&select=*&order=joined_at.asc`) : [];
-        return json(200, { teams: teams.map(team => teamShape(team, members.filter(member => member.team_id === team.id))) });
+        const rows = await db('timeline_events?select=id,title,date_label,details,sort_order&order=sort_order.asc');
+        return json(200, { teams: teams.map(team => teamShape(team, members.filter(member => member.team_id === team.id))), events: rows.map(event => ({ id: event.id, title: event.title, dateLabel: event.date_label, details: event.details, sortOrder: event.sort_order })) });
       }
 
       return json(400, { error: 'Unknown action.' });

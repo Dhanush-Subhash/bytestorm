@@ -39,10 +39,20 @@ function loginView() {
     </div>
     <figure class="plot"><canvas id="surface" aria-label="Rotating 3D surface plot"></canvas><figcaption>&gt;&gt; surf(peaks) <span>drag to spin</span></figcaption></figure>
     <section class="card auth-card"><h2>Get in here.</h2><p class="sub">Sign in with your team code, start a team, or join one.</p><div class="tab-row"><button class="tab active" data-tab="login">Team login</button><button class="tab" data-tab="create">Create team</button><button class="tab" data-tab="join">Join team</button></div><div id="formSlot"></div></section>
-  </section>`;
+  </section><section class="event-timeline" id="eventTimeline"><header class="timeline-heading"><div><p class="kicker">ByteStorm 2026 · event map</p><h2>From kickoff<br>to <mark>finals.</mark></h2></div><p class="timeline-intro">Key dates and checkpoints for the hackathon. The organiser team keeps this timeline up to date.</p></header><div class="timeline-track" id="timelineTrack"><p class="timeline-loading">Loading the event timeline…</p></div></section>`;
   document.querySelectorAll('[data-tab]').forEach(tab => tab.addEventListener('click', () => showAuthForm(tab.dataset.tab)));
   showAuthForm('login');
+  loadPublicTimeline();
   fx.view('login');
+}
+async function loadPublicTimeline() {
+  const track = document.getElementById('timelineTrack');
+  if (!track) return;
+  try {
+    const { events } = await api('timeline');
+    if (!document.getElementById('timelineTrack')) return;
+    track.innerHTML = events.length ? events.map((event, index) => `<article class="timeline-event"><span class="timeline-node" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span><div class="timeline-card"><p class="timeline-date">${esc(event.dateLabel)}</p><h3>${esc(event.title)}</h3><p>${esc(event.details)}</p></div></article>`).join('') : '<p class="timeline-loading">Event dates will be posted here soon.</p>';
+  } catch { track.innerHTML = '<p class="timeline-loading">Event dates will be posted here soon.</p>'; }
 }
 function showAuthForm(mode) {
   document.querySelectorAll('[data-tab]').forEach(tab => tab.classList.toggle('active', tab.dataset.tab === mode));
@@ -110,8 +120,8 @@ async function copyTeamCode(){const found=getCurrent();if(!found)return;try{awai
 function adminLoginView(){document.title='ByteStorm — Admin access';app.innerHTML=`<section class="hero admin-hero"><div class="hero-copy"><p class="kicker">ByteStorm 2026 · ORGANISER CONSOLE</p><h1>Keep every<br><mark>team</mark> in view.</h1><p class="lede">The organiser dashboard shows every team and its captain, and lets you set their problem statements.</p></div><figure class="plot"><canvas id="surface" aria-label="Rotating 3D surface plot"></canvas><figcaption>&gt;&gt; surf(peaks) <span>drag to spin</span></figcaption></figure><section class="card auth-card"><h2>Admin sign in</h2><p class="sub">Sign in to the ByteStorm organiser console.</p><form id="adminForm"><label class="field"><span>ADMIN USERNAME</span><input name="username" type="text" placeholder="Admin username" autocomplete="username" required></label><label class="field"><span>PASSWORD</span><input name="password" type="password" placeholder="Enter password" autocomplete="current-password" required></label><button class="button primary">Open organiser dashboard <span>→</span></button><p class="form-error" id="formError"></p></form><a class="back-link" href="/">← Back to team portal</a></section></section>`;document.getElementById('adminForm').addEventListener('submit',async event=>{event.preventDefault();const data=new FormData(event.currentTarget);try{const result=await api('adminLogin',{username:data.get('username'),password:data.get('password')});sessionStorage.setItem('matrix26.admin',result.token);await adminDashboard();}catch(error){reportError(error);}});fx.view('admin-login');}
 async function adminDashboard() {
   document.title = 'ByteStorm — Organiser dashboard';
-  let teams;
-  try { teams = (await api('adminData', {}, sessionStorage.getItem('matrix26.admin'))).teams; }
+  let teams, events;
+  try { const data = await api('adminData', {}, sessionStorage.getItem('matrix26.admin')); teams = data.teams; events = data.events || []; }
   catch (error) { sessionStorage.removeItem('matrix26.admin'); notify(error.message); adminLoginView(); return; }
   const totalMembers = teams.reduce((sum, team) => sum + team.members.length, 0);
   const done = teams.reduce((sum, team) => sum + team.tasks.filter(Boolean).length, 0);
@@ -120,6 +130,7 @@ async function adminDashboard() {
   app.innerHTML = `<section class="dashboard">
     <header class="page-head"><div><p class="kicker">ByteStorm 2026 · organiser console</p><h1>Mission control.</h1></div><div class="actions"><button class="button" id="adminRefresh">Refresh list</button><button class="button hot" id="adminLogout">Sign out</button></div></header>
     <section class="admin-kpis">${[['Registered teams', teams.length], ['Team members', totalMembers], ['Statements set', `${assigned}/${teams.length}`], ['Avg. progress', `${avg}%`]].map(([label, value]) => `<article class="admin-kpi"><span>${label}</span><strong>${value}</strong></article>`).join('')}</section>
+    <section class="timeline-admin card"><div class="admin-toolbar"><div><p class="kicker">Public event timeline</p><h2>Timeline checkpoints</h2></div><button class="button" id="addTimelineEvent" type="button">+ Add event</button></div><p class="sub">Edit the event order, date, title, and details shown below the team login.</p><div class="timeline-editor" id="timelineEditor">${events.map(timelineEditorCard).join('')}</div><button class="button primary timeline-save" id="saveTimeline" type="button">Save event timeline</button></section>
     <div class="admin-toolbar"><h2>Registered teams</h2><input id="teamSearch" class="admin-search" type="search" placeholder="Search teams, members, statements…" aria-label="Search teams"></div>
     <div class="team-list">${teams.map(adminCard).join('')}</div>
     <p class="card empty-note" id="noTeams"${teams.length ? ' hidden' : ''}>No teams have registered in this browser yet.</p>
@@ -127,6 +138,34 @@ async function adminDashboard() {
   </section>`;
   document.getElementById('adminLogout').addEventListener('click', () => { sessionStorage.removeItem('matrix26.admin'); adminLoginView(); });
   document.getElementById('adminRefresh').addEventListener('click', adminDashboard);
+  document.getElementById('addTimelineEvent').addEventListener('click', () => {
+    const editor = document.getElementById('timelineEditor');
+    editor.insertAdjacentHTML('beforeend', timelineEditorCard({ id: crypto.randomUUID(), title: '', dateLabel: '', details: '' }));
+    editor.lastElementChild.querySelector('input').focus();
+  });
+  document.getElementById('timelineEditor').addEventListener('click', event => {
+    const remove = event.target.closest('[data-remove-event]');
+    if (remove) remove.closest('.timeline-edit-card').remove();
+    const move = event.target.closest('[data-move-event]');
+    if (move) {
+      const row = move.closest('.timeline-edit-card');
+      if (move.dataset.moveEvent === 'up' && row.previousElementSibling) row.parentNode.insertBefore(row, row.previousElementSibling);
+      if (move.dataset.moveEvent === 'down' && row.nextElementSibling) row.parentNode.insertBefore(row.nextElementSibling, row);
+    }
+  });
+  document.getElementById('saveTimeline').addEventListener('click', async event => {
+    const button = event.currentTarget;
+    const rows = [...document.querySelectorAll('.timeline-edit-card')];
+    const nextEvents = rows.map((row, index) => ({ id: row.dataset.id || crypto.randomUUID(), title: row.querySelector('[name="title"]').value.trim(), dateLabel: row.querySelector('[name="dateLabel"]').value.trim(), details: row.querySelector('[name="details"]').value.trim(), sortOrder: index + 1 }));
+    if (nextEvents.some(item => !item.title || !item.dateLabel || !item.details)) return notify('Fill in the date, title, and details for each event.');
+    button.disabled = true;
+    try {
+      await api('saveTimeline', { events: nextEvents }, sessionStorage.getItem('matrix26.admin'));
+      rows.forEach((row, index) => { row.dataset.id = nextEvents[index].id; });
+      notify('Event timeline saved.');
+    } catch (error) { notify(error.message); }
+    finally { button.disabled = false; }
+  });
   // hide cards instead of re-rendering, so unsaved edits survive a search
   document.getElementById('teamSearch').addEventListener('input', event => {
     const term = event.target.value.toLowerCase();
@@ -155,6 +194,9 @@ async function adminDashboard() {
     });
   });
   fx.view('admin');
+}
+function timelineEditorCard(event) {
+  return `<article class="timeline-edit-card" data-id="${esc(event.id || '')}"><span class="timeline-edit-node">↕</span><div class="timeline-edit-fields"><label class="field"><span>DATE / TIME LABEL</span><input name="dateLabel" maxlength="80" placeholder="e.g. 10 Jan · 9:00 AM" value="${esc(event.dateLabel || '')}"></label><label class="field"><span>EVENT</span><input name="title" maxlength="120" placeholder="e.g. Opening ceremony" value="${esc(event.title || '')}"></label><label class="field"><span>DETAILS</span><textarea name="details" rows="3" maxlength="600" placeholder="What happens at this checkpoint?">${esc(event.details || '')}</textarea></label></div><div class="timeline-edit-actions"><button class="button" type="button" data-move-event="up" aria-label="Move event up">↑</button><button class="button" type="button" data-move-event="down" aria-label="Move event down">↓</button><button class="button hot timeline-remove" type="button" data-remove-event aria-label="Remove event">Remove</button></div></article>`;
 }
 function roleName(person) { return person.role === 'Leader' ? 'Captain' : 'Member'; }
 function searchText(team) { return [team.name, team.code, team.domain, team.problem, ...team.members.flatMap(member => [member.name, member.email])].join(' ').toLowerCase(); }
