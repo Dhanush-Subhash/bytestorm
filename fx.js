@@ -22,11 +22,13 @@
   function surface(canvas) {
     cancelAnimationFrame(frame);
     const ctx = canvas.getContext('2d');
-    let drag = null, t = 0;
-    canvas.onpointerdown = e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); };
-    canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
+    let drag = null, dragStart = null, dragMoved = false, t = 0;
+    canvas.onpointerdown = e => { drag = [e.clientX, e.clientY]; dragStart = [...drag]; dragMoved = false; canvas.setPointerCapture(e.pointerId); };
+    canvas.onpointerup = () => { if (drag && !dragMoved) canvas.dispatchEvent(new Event('surfaceactivate')); drag = null; dragStart = null; };
+    canvas.onpointercancel = () => { drag = null; dragStart = null; };
     canvas.onpointermove = e => {
       if (!drag) return;
+      if (Math.hypot(e.clientX - dragStart[0], e.clientY - dragStart[1]) > 7) dragMoved = true;
       spin = (e.clientX - drag[0]) * .008;
       angle += spin;
       tilt = Math.max(.2, Math.min(1.25, tilt + (e.clientY - drag[1]) * .005));

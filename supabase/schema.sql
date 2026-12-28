@@ -32,3 +32,5 @@ alter table public.teams enable row level security;
 alter table public.members enable row level security;
 revoke all on public.teams from anon, authenticated;
 revoke all on public.members from anon, authenticated;
+grant select, insert, update, delete on public.teams to service_role;
+grant select, insert, update, delete on public.members to service_role;

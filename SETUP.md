@@ -1,27 +1,23 @@
-# ByteStorm shared database setup
+# ByteStorm shared Supabase setup
 
-## 1. Create the database tables
+## Supabase tables
 
-In Supabase, open **SQL Editor → New query**, paste all of `supabase/schema.sql`, and run it. The tables start with Row Level Security enabled and no browser-role grants. The Vercel function uses the secret key only on the server.
+Run `supabase/schema.sql` in the Supabase SQL Editor once. Then run `supabase/event_timeline.sql` in a new query to create and seed the editable event timeline. Both scripts grant the backend `service_role` the table privileges it needs while leaving browser roles revoked. Run `supabase/domains_2027.sql` to clear the two retired AI domains from existing team rows.
 
-## 2. Add Vercel environment variables
+## Vercel settings
 
-In Vercel, open this project's **Settings → Environment Variables → Add New**. Add these variables for **Production** (and Preview too if you plan to test previews):
+In your Vercel project, open **Settings → Environment Variables** and add these for Production:
 
-| Name | Value |
+| Key | Value |
 | --- | --- |
 | `SUPABASE_URL` | `https://avvetvwleuomfgxdgckn.supabase.co` |
-| `SUPABASE_SECRET_KEY` | Create/copy a secret key from Supabase **Settings → API Keys**. Never put this in a source file or send it in chat. |
-| `APP_SESSION_SECRET` | A long random value, for example the output of `openssl rand -base64 48` |
-| `ADMIN_USERNAME` | `admin` |
-| `ADMIN_PASSWORD` | `admin7766` (replace with a stronger password before using this on a public site) |
+| `SUPABASE_SECRET_KEY` | A newly created Supabase secret key. Never put this in source code or chat. |
+| `APP_SESSION_SECRET` | A random value generated with `openssl rand -base64 48` |
+| `ADMIN_USERNAME` | `holaAmigo` |
+| `ADMIN_PASSWORD` | `duster6606` |
 
-Save the variables and trigger a new deploy so the function receives them. The publishable key is not needed by this server-function design.
+The admin values are checked by `api/index.mjs`; they are not included in the HTML. Redeploy after adding or changing environment variables.
 
-## 3. Deploy and use the site
+## Deploy
 
-Deploy the contents of this project directory (`bytestorm/bytestorm`) with Vercel. The `api/index.mjs` file is the server function used by the website. For local development, use the Vercel CLI and run `vercel dev`; place local-only values in an ignored `.env` file using the same names above.
-
-After deployment, open the site and create a team. Open the same site in another browser/device and join with its code. Open **Admin access** and sign in with the environment credentials to see shared teams and save problem statements.
-
-Existing teams in browser `localStorage` do not move automatically. Re-create them through the site or request a one-time import if you need to preserve those prototype records.
+Deploy this directory (`bytestorm/bytestorm`) as the Vercel project root. The Vercel function in `api/index.mjs` handles team registration, sign-in, joining, progress updates, the public roster view, and admin timeline edits. Browser storage is used only for signed session tokens and theme preference.

@@ -79,14 +79,16 @@ export default {
 
       if (action === 'createTeam') {
         const name = cleanName(input.team), memberName = cleanName(input.name), email = cleanEmail(input.email);
+        const domain = String(input.domain || '');
         if (!name || name.length > 32 || !memberName || memberName.length > 40 || !/^\S+@\S+\.\S+$/.test(email)) return json(400, { error: 'Enter a valid team name, name, and email.' });
+        if (!['Hardware', 'Software'].includes(domain)) return json(400, { error: 'Choose Hardware or Software for your team domain.' });
         if ((await db(`members?email=eq.${encodeURIComponent(email)}&select=id&limit=1`)).length) return json(409, { error: 'That email is already registered on a team.' });
         let code;
         for (let attempt = 0; attempt < 12; attempt++) {
           code = makeCode();
           if (!(await db(`teams?code=eq.${code}&select=id&limit=1`)).length) break;
         }
-        const created = await db('teams?select=*', { method: 'POST', headers: { prefer: 'return=representation' }, body: JSON.stringify({ name, code }) });
+        const created = await db('teams?select=*', { method: 'POST', headers: { prefer: 'return=representation' }, body: JSON.stringify({ name, code, domain }) });
         const team = created[0];
         const inserted = await db('members?select=*', { method: 'POST', headers: { prefer: 'return=representation' }, body: JSON.stringify({ team_id: team.id, name: memberName, email, role: 'Leader' }) });
         return json(200, { team: teamShape(team, inserted), memberId: inserted[0].id, token: sign({ type: 'team', teamId: team.id, memberId: inserted[0].id }) });
@@ -118,9 +120,19 @@ export default {
         return json(200, { team, memberId: session.memberId });
       }
 
-      if (action === 'timeline') {
-        const rows = await db('timeline_events?select=id,title,date_label,details,sort_order&order=sort_order.asc');
-        return json(200, { events: rows.map(event => ({ id: event.id, title: event.title, dateLabel: event.date_label, details: event.details, sortOrder: event.sort_order })) });
+      if (action === 'eventSnapshot') {
+        const teams = await db('teams?select=id,name&order=created_at.asc');
+        const members = teams.length ? await db(`members?team_id=in.(${teams.map(team => team.id).join(',')})&select=team_id,name&order=joined_at.asc`) : [];
+        const settings = await db('event_timeline?id=eq.1&select=items');
+        return json(200, { teams: teams.map(team => ({ name: team.name, members: members.filter(member => member.team_id === team.id).map(member => member.name) })), memberCount: members.length, timeline: settings[0]?.items || [] });
+      }
+
+      if (action === 'saveDomain') {
+        if (session?.type !== 'team' || !['Hardware', 'Software'].includes(String(input.domain || ''))) return json(400, { error: 'Choose Hardware or Software for your team domain.' });
+        const members = await db(`members?id=eq.${encodeURIComponent(session.memberId)}&team_id=eq.${encodeURIComponent(session.teamId)}&select=role`);
+        if (!members.length || members[0].role !== 'Leader') return json(403, { error: 'Only the team captain can change the domain.' });
+        await db(`teams?id=eq.${encodeURIComponent(session.teamId)}`, { method: 'PATCH', body: JSON.stringify({ domain: input.domain }) });
+        return json(200, { ok: true });
       }
 
       if (action === 'toggleTask') {
@@ -131,38 +143,25 @@ export default {
         return json(200, { ok: true });
       }
 
-      if (action === 'adminData' || action === 'saveStatement' || action === 'saveTimeline' || action === 'removeTeam') {
+      if (action === 'adminData' || action === 'saveStatement' || action === 'saveTimeline') {
         if (session?.type !== 'admin') return json(401, { error: 'Admin sign-in required.' });
-        if (action === 'removeTeam') {
-          const teamId = String(input.teamId || '');
-          if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(teamId)) return json(400, { error: 'A valid team ID is required.' });
-          const removed = await db(`teams?id=eq.${encodeURIComponent(teamId)}&select=id`, { method: 'DELETE', headers: { prefer: 'return=representation' } });
-          if (!removed.length) return json(404, { error: 'That team was not found. Refresh the list.' });
+        if (action === 'saveTimeline') {
+          if (!Array.isArray(input.timeline) || input.timeline.length < 1 || input.timeline.length > 12) return json(400, { error: 'The timeline must have between 1 and 12 steps.' });
+          const timeline = input.timeline.map((item, index) => ({ id: String(item.id || `step-${index + 1}`).slice(0, 80), time: String(item.time || '').trim().slice(0, 40), title: String(item.title || '').trim().slice(0, 80), detail: String(item.detail || '').trim().slice(0, 240) }));
+          if (timeline.some(item => !item.title)) return json(400, { error: 'Every timeline step needs a title.' });
+          await db('event_timeline?id=eq.1', { method: 'PATCH', body: JSON.stringify({ items: timeline, updated_at: new Date().toISOString() }) });
           return json(200, { ok: true });
         }
         if (action === 'saveStatement') {
-          const domain = String(input.domain || ''), problem = String(input.problem || '').trim();
-          if (problem.length > 600 || domain.length > 80) return json(400, { error: 'Statement is too long.' });
-          await db(`teams?id=eq.${encodeURIComponent(input.teamId)}`, { method: 'PATCH', body: JSON.stringify({ domain, problem }) });
-          return json(200, { ok: true });
-        }
-        if (action === 'saveTimeline') {
-          if (!Array.isArray(input.events) || input.events.length > 30) return json(400, { error: 'The timeline must contain 30 events or fewer.' });
-          const events = input.events.map((event, index) => ({
-            id: String(event.id || ''), title: String(event.title || '').trim(), date_label: String(event.dateLabel || '').trim(),
-            details: String(event.details || '').trim(), sort_order: index + 1
-          }));
-          const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-          if (events.some(event => !uuid.test(event.id) || !event.title || event.title.length > 120 || !event.date_label || event.date_label.length > 80 || !event.details || event.details.length > 600)) return json(400, { error: 'Each event needs a valid ID, date, title, and details within the field limits.' });
-          if (events.length) await db('timeline_events?on_conflict=id', { method: 'POST', headers: { prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(events) });
-          const ids = events.map(event => event.id);
-          await db(ids.length ? `timeline_events?id=not.in.(${ids.join(',')})` : 'timeline_events?id=not.is.null', { method: 'DELETE' });
+          const problem = String(input.problem || '').trim();
+          if (problem.length > 600) return json(400, { error: 'Statement is too long.' });
+          await db(`teams?id=eq.${encodeURIComponent(input.teamId)}`, { method: 'PATCH', body: JSON.stringify({ problem }) });
           return json(200, { ok: true });
         }
         const teams = await db('teams?select=*&order=created_at.desc');
         const members = teams.length ? await db(`members?team_id=in.(${teams.map(team => team.id).join(',')})&select=*&order=joined_at.asc`) : [];
-        const rows = await db('timeline_events?select=id,title,date_label,details,sort_order&order=sort_order.asc');
-        return json(200, { teams: teams.map(team => teamShape(team, members.filter(member => member.team_id === team.id))), events: rows.map(event => ({ id: event.id, title: event.title, dateLabel: event.date_label, details: event.details, sortOrder: event.sort_order })) });
+        const settings = await db('event_timeline?id=eq.1&select=items');
+        return json(200, { teams: teams.map(team => teamShape(team, members.filter(member => member.team_id === team.id))), timeline: settings[0]?.items || [] });
       }
 
       return json(400, { error: 'Unknown action.' });
