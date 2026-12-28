@@ -162,6 +162,36 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
 .team-status-form select{width:100%;height:42px;border:2px solid var(--ink);background:var(--white);color:var(--ink);padding:0 8px}
 .status-feedback{grid-column:1/-1;margin:0;font:700 11px var(--mono)}
 .status-feedback.passed{color:#477100}.status-feedback.rejected{color:#bd310d}
+.race-control{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;border-left:14px solid var(--blue)}
+.race-clock-block{display:grid;grid-template-columns:auto auto;align-items:center;gap:4px 14px}
+.race-clock-block .label{grid-column:1/-1}
+.race-clock-block strong{font:700 clamp(30px,5vw,48px)/1 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.race-clock-state{font:700 10px var(--mono);color:var(--muted)}
+.race-clock-actions{display:flex;gap:10px;flex-wrap:wrap}
+.race-timer-button{min-width:82px}.race-timer-button:disabled{opacity:.6;cursor:wait}
+.race-map-card{display:grid;gap:20px;overflow:hidden}
+.race-map-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.race-map-heading h2{font-size:clamp(36px,5vw,58px)}
+.race-map-heading .kicker{margin-bottom:8px}
+.race-live-pill{display:flex;align-items:center;gap:8px;border:2px solid var(--ink);padding:7px 10px;background:var(--lime);color:#141210;font:700 10px var(--mono)}
+.race-live-pill i{width:9px;height:9px;border-radius:50%;background:#1a8d43;box-shadow:0 0 0 4px #1a8d4328}
+.race-map-layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(220px,.8fr);gap:16px;align-items:stretch}
+#raceMap{display:block;width:100%;height:360px;border:2px solid var(--ink);background:linear-gradient(145deg,#d7edff,#e9f2c8 65%,#c4dca2)}
+:root[data-theme=dark] #raceMap{background:linear-gradient(145deg,#1d3340,#283a2b 65%,#25291f)}
+.race-legend{display:flex;flex-direction:column;gap:10px;padding:16px;border:2px solid var(--ink);background:var(--paper)}
+.race-legend h3,.race-list-head h3{font-size:20px}
+.race-checkpoint{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:800}
+.race-checkpoint span{display:grid;place-items:center;flex:none;width:27px;height:27px;border:2px solid var(--ink);border-radius:50%;background:var(--lime);color:#141210;font:700 10px var(--mono)}
+.race-legend>p{margin-top:auto;padding-top:10px;border-top:2px dashed var(--ink);font-size:12px;color:var(--muted)}
+.race-list-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:8px}
+.race-list-head>span{font:400 10px var(--mono);color:var(--muted)}
+.race-team-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.race-team-row{display:flex;align-items:center;gap:10px;min-width:0;padding:10px;border:2px solid var(--ink);background:var(--paper)}
+.race-team-number{display:grid;place-items:center;flex:none;width:30px;height:30px;border:2px solid var(--ink);border-radius:50%;background:var(--orange);color:#141210;font:700 10px var(--mono)}
+.race-team-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.race-team-main strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.race-team-main span{font-size:11px;color:var(--muted)}
+.race-stage-time{font:700 11px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
 .passed-backdrop{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:#111d;backdrop-filter:blur(5px)}
 .passed-panel{width:min(540px,100%);padding:34px 28px;text-align:center;background:var(--paper);color:var(--ink);border:4px solid var(--ink);box-shadow:12px 12px 0 var(--lime)}
 .passed-stamp{display:inline-block;margin:8px auto 24px;padding:12px 30px;border:6px solid #378400;color:#378400;font:800 clamp(40px,10vw,76px)/1 Brico,system-ui,sans-serif;letter-spacing:.07em;transform:rotate(-8deg);box-shadow:5px 5px 0 var(--ink)}
@@ -221,6 +251,9 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
 .timeline-row-actions .button{padding:7px 10px}
 
 @media(max-width:700px){
+  .race-map-layout{grid-template-columns:1fr}
+  #raceMap{height:300px}
+  .race-team-list{grid-template-columns:1fr}
   .event-timeline-section{margin-top:50px}
   .event-flow{display:grid;overflow:visible;gap:12px;padding-left:0}
   .flow-step{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;flex:initial}

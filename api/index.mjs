@@ -51,6 +51,7 @@ function teamShape(team, members) {
     participationStatus: team.participation_status || 'pending',
     statusUpdatedAt: team.status_updated_at ? new Date(team.status_updated_at).getTime() : null,
     tasks: team.tasks || [false, false, false], createdAt: new Date(team.created_at).getTime(),
+    taskElapsedMs: team.task_elapsed_ms || [null, null, null],
     members: members.map(member => ({
       id: member.id, name: member.name, email: member.email, role: member.role,
       joinedAt: new Date(member.joined_at).getTime(), lastLoginAt: new Date(member.last_login_at).getTime(),
@@ -64,6 +65,14 @@ async function getTeam(id) {
   if (!teams.length) return null;
   const members = await db(`members?team_id=eq.${encodeURIComponent(id)}&select=*&order=joined_at.asc`);
   return teamShape(teams[0], members);
+}
+
+async function getCompetitionTimer() {
+  const rows = await db('competition_control?id=eq.1&select=*');
+  if (!rows.length) throw new Error('Competition timer is not initialized. Run competition_map_2027.sql.');
+  const timer = rows[0];
+  const elapsedMs = Number(timer.accumulated_ms || 0) + (timer.is_running && timer.started_at ? Math.max(0, Date.now() - Date.parse(timer.started_at)) : 0);
+  return { isRunning: timer.is_running, elapsedMs, startedAt: timer.started_at, accumulatedMs: Number(timer.accumulated_ms || 0) };
 }
 
 export default {
@@ -141,7 +150,18 @@ export default {
         if (session?.type !== 'team' || !Array.isArray(input.tasks) || input.tasks.length !== 3 || input.tasks.some(value => typeof value !== 'boolean')) return json(401, { error: 'Sign in again to continue.' });
         const members = await db(`members?team_id=eq.${session.teamId}&select=id`);
         if (!members.some(member => member.id === session.memberId)) return json(401, { error: 'Your team session has expired.' });
-        await db(`teams?id=eq.${session.teamId}`, { method: 'PATCH', body: JSON.stringify({ tasks: input.tasks }) });
+        const rows = await db(`teams?id=eq.${session.teamId}&select=tasks,task_elapsed_ms`);
+        if (!rows.length) return json(404, { error: 'That team was not found.' });
+        const previous = rows[0].tasks || [false, false, false];
+        const elapsed = await getCompetitionTimer();
+        const hasStarted = elapsed.isRunning || elapsed.accumulatedMs > 0;
+        const taskElapsedMs = rows[0].task_elapsed_ms || [null, null, null];
+        const nextElapsed = input.tasks.map((done, index) => {
+          if (!done) return null;
+          if (done && !previous[index]) return hasStarted ? elapsed.elapsedMs : null;
+          return taskElapsedMs[index] ?? null;
+        });
+        await db(`teams?id=eq.${session.teamId}`, { method: 'PATCH', body: JSON.stringify({ tasks: input.tasks, task_elapsed_ms: nextElapsed }) });
         return json(200, { ok: true });
       }
 
@@ -159,6 +179,24 @@ export default {
         const removed = await db(`teams?id=eq.${encodeURIComponent(input.teamId)}&select=id,name`, { method: 'DELETE', headers: { prefer: 'return=representation' } });
         if (!removed.length) return json(404, { error: 'That team was not found.' });
         return json(200, { ok: true, name: removed[0].name });
+      }
+
+      if (action === 'timerControl') {
+        if (session?.type !== 'admin') return json(401, { error: 'Admin sign-in required.' });
+        const mode = String(input.mode || '');
+        if (!['play', 'pause', 'restart'].includes(mode)) return json(400, { error: 'Unknown timer action.' });
+        const timer = await getCompetitionTimer();
+        const now = new Date();
+        let patch;
+        if (mode === 'play') {
+          patch = timer.isRunning ? {} : { is_running: true, started_at: now.toISOString() };
+        } else if (mode === 'pause') {
+          patch = timer.isRunning ? { is_running: false, started_at: null, accumulated_ms: timer.elapsedMs } : {};
+        } else {
+          patch = { is_running: false, started_at: null, accumulated_ms: 0 };
+        }
+        if (Object.keys(patch).length) await db('competition_control?id=eq.1', { method: 'PATCH', body: JSON.stringify({ ...patch, updated_at: now.toISOString() }) });
+        return json(200, { timer: await getCompetitionTimer() });
       }
 
       if (action === 'adminData' || action === 'saveStatement' || action === 'saveTimeline') {
@@ -179,7 +217,7 @@ export default {
         const teams = await db('teams?select=*&order=created_at.desc');
         const members = teams.length ? await db(`members?team_id=in.(${teams.map(team => team.id).join(',')})&select=*&order=joined_at.asc`) : [];
         const settings = await db('event_timeline?id=eq.1&select=items');
-        return json(200, { teams: teams.map(team => teamShape(team, members.filter(member => member.team_id === team.id))), timeline: settings[0]?.items || [] });
+        return json(200, { teams: teams.map(team => teamShape(team, members.filter(member => member.team_id === team.id))), timeline: settings[0]?.items || [], timer: await getCompetitionTimer() });
       }
 
       return json(400, { error: 'Unknown action.' });

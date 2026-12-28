@@ -6,6 +6,8 @@ Run `supabase/schema.sql` in the Supabase SQL Editor once. Then run `supabase/ev
 
 For an existing database, also run `supabase/participation_status_2027.sql` to add zonal-round selection status fields and grant the Vercel backend the required team update/removal privileges.
 
+Run `supabase/competition_map_2027.sql` to enable the shared race timer and stage completion times for the admin map.
+
 ## Vercel settings
 
 In your Vercel project, open **Settings → Environment Variables** and add these for Production:

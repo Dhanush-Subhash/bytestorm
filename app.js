@@ -4,6 +4,7 @@ const app = document.getElementById('app');
 const toast = document.getElementById('toast');
 let current = null;
 let toastTimer;
+let adminLiveInterval;
 const passNoticeShown = new Set();
 async function api(action, data = {}, token = '') {
   const response = await fetch(API_URL, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ action, ...data }) });
@@ -173,11 +174,37 @@ function teamView() {
   fx.view('team');
 }
 async function copyTeamCode(){const found=getCurrent();if(!found)return;try{await navigator.clipboard.writeText(found.team.code);notify('Team code copied to clipboard.');}catch{notify(`Team code: ${found.team.code}`);}}
+const raceStages = ['Start', 'Complete solution design', 'Build MATLAB / Simulink prototype', 'Prepare to final submission'];
+function formatRaceTime(ms = 0) { const seconds=Math.max(0,Math.floor(Number(ms)/1000)),hours=Math.floor(seconds/3600),minutes=Math.floor((seconds%3600)/60),rest=seconds%60; return `${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(rest).padStart(2,'0')}`; }
+function raceStageIndex(team) { const values=team.tasks||[];let stage=0;while(stage<3&&values[stage])stage++;return stage; }
+function renderRaceTeamList(teams) {
+  const target=document.getElementById('raceTeamList'); if(!target)return;
+  target.innerHTML=teams.length?teams.map((team,index)=>{const stage=raceStageIndex(team),stageTime=stage>0?team.taskElapsedMs?.[stage-1]:null;return `<article class="race-team-row"><span class="race-team-number">${String(index+1).padStart(2,'0')}</span><div class="race-team-main"><strong>${esc(team.name)}</strong><span>${esc(raceStages[stage])}</span></div><span class="race-stage-time">${stageTime==null?'—':formatRaceTime(stageTime)}</span></article>`;}).join(''):'<p class="event-loading">Teams will appear here when they register.</p>';
+}
+function drawCompetitionMap(teams) {
+  const canvas=document.getElementById('raceMap'); if(!canvas)return;
+  const rect=canvas.getBoundingClientRect(),width=Math.max(320,rect.width),height=Math.max(260,rect.height),dpr=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,width,height);
+  const dark=document.documentElement.dataset.theme==='dark',ink=dark?'#f2ecdf':'#141210';
+  const points=[{x:.08,y:.73},{x:.32,y:.56},{x:.53,y:.68},{x:.76,y:.42},{x:.91,y:.25}].map(p=>({x:width*p.x,y:height*p.y}));
+  const ground=ctx.createLinearGradient(0,height*.3,width,height);ground.addColorStop(0,dark?'#355b39':'#8dbb62');ground.addColorStop(1,dark?'#24464a':'#a6c987');ctx.fillStyle=ground;ctx.strokeStyle=ink;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(width*.04,height*.84);ctx.lineTo(width*.23,height*.48);ctx.lineTo(width*.47,height*.55);ctx.lineTo(width*.70,height*.31);ctx.lineTo(width*.95,height*.15);ctx.lineTo(width*.98,height*.88);ctx.lineTo(width*.08,height*.92);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.setLineDash([7,6]);ctx.lineWidth=3;ctx.strokeStyle=ink;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();ctx.setLineDash([]);
+  const forest=points[1];for(let i=0;i<5;i++){const x=forest.x-28+i*14,y=forest.y-18+(i%2)*12;ctx.fillStyle=['#287044','#3b8c4d','#1f633e'][i%3];ctx.beginPath();ctx.moveTo(x,y-17);ctx.lineTo(x-9,y+1);ctx.lineTo(x+9,y+1);ctx.closePath();ctx.fill();ctx.fillStyle='#704a2b';ctx.fillRect(x-2,y+1,4,9);}
+  const pond=points[2];ctx.fillStyle='#54b9d3';ctx.beginPath();ctx.ellipse(pond.x,pond.y+5,31,13,-.18,0,Math.PI*2);ctx.fill();ctx.strokeStyle=ink;ctx.stroke();ctx.fillStyle='#81552e';ctx.beginPath();ctx.moveTo(pond.x-11,pond.y+1);ctx.lineTo(pond.x+13,pond.y+1);ctx.lineTo(pond.x+7,pond.y+7);ctx.lineTo(pond.x-6,pond.y+7);ctx.closePath();ctx.fill();ctx.stroke();
+  const peak=points[3];ctx.fillStyle=dark?'#9a806e':'#b4977d';ctx.beginPath();ctx.moveTo(peak.x-52,peak.y+30);ctx.lineTo(peak.x-4,peak.y-43);ctx.lineTo(peak.x+45,peak.y+30);ctx.closePath();ctx.fill();ctx.strokeStyle=ink;ctx.stroke();
+  ctx.fillStyle='#d73526';ctx.fillRect(points[4].x-1,points[4].y-27,3,30);ctx.beginPath();ctx.moveTo(points[4].x+2,points[4].y-27);ctx.lineTo(points[4].x+22,points[4].y-21);ctx.lineTo(points[4].x+2,points[4].y-15);ctx.closePath();ctx.fill();
+  const labels=[['START',points[0]],['FOREST',points[1]],['POND + BOAT',points[2]],['MOUNTAIN',points[3]],['FINISH',points[4]]];ctx.font='700 10px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const [label,p] of labels){const y=p.y+29;ctx.fillStyle=dark?'#1e1c19':'#fffdf7';ctx.strokeStyle=ink;const w=ctx.measureText(label).width+12;ctx.fillRect(p.x-w/2,y-8,w,16);ctx.strokeRect(p.x-w/2,y-8,w,16);ctx.fillStyle=ink;ctx.fillText(label,p.x,y);}
+  const markerPoints=[points[0],points[1],points[2],points[3]];teams.forEach((team,index)=>{const stage=raceStageIndex(team),base=markerPoints[stage],lane=(index%5)-2,row=Math.floor(index/5),x=base.x+lane*12,y=base.y-13-row*12;ctx.fillStyle=['#ff541f','#244cff','#c6f432','#ff9ecf','#8fa4ff'][index%5];ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#141210';ctx.font='700 9px monospace';ctx.fillText(String(index+1),x,y+.5);});
+}
+function renderCompetitionMap(teams){renderRaceTeamList(teams);drawCompetitionMap(teams);}
 function adminLoginView(){document.title='ByteStorm — Admin access';app.innerHTML=`<section class="hero admin-hero"><div class="hero-copy"><p class="kicker">ByteStorm 2027 · ORGANISER CONSOLE</p><h1>Keep every<br><mark>team</mark> in view.</h1><p class="lede">The organiser dashboard shows every team and its captain, and lets you set their problem statements.</p></div><figure class="plot"><canvas id="surface" aria-label="Rotating 3D surface plot"></canvas><figcaption>&gt;&gt; surf(peaks) <span>drag to spin</span></figcaption></figure><section class="card auth-card"><h2>Admin sign in</h2><p class="sub">Sign in to the ByteStorm organiser console.</p><form id="adminForm"><label class="field"><span>ADMIN USERNAME</span><input name="username" type="text" placeholder="Admin username" autocomplete="username" required></label><label class="field"><span>PASSWORD</span><input name="password" type="password" placeholder="Enter password" autocomplete="current-password" required></label><button class="button primary">Open organiser dashboard <span>→</span></button><p class="form-error" id="formError"></p></form><a class="back-link" href="/">← Back to team portal</a></section></section>`;document.getElementById('adminForm').addEventListener('submit',async event=>{event.preventDefault();const data=new FormData(event.currentTarget);try{const result=await api('adminLogin',{username:data.get('username'),password:data.get('password')});sessionStorage.setItem('matrix27.admin',result.token);await adminDashboard();}catch(error){reportError(error);}});fx.view('admin-login');}
 async function adminDashboard() {
+  clearInterval(adminLiveInterval);
   document.title = 'ByteStorm — Organiser dashboard';
-  let teams, timeline;
-  try { const data = await api('adminData', {}, sessionStorage.getItem('matrix27.admin')); teams = data.teams; timeline = data.timeline; }
+  let teams, timeline, timer;
+  try { const data = await api('adminData', {}, sessionStorage.getItem('matrix27.admin')); teams = data.teams; timeline = data.timeline; timer = data.timer; }
   catch (error) { sessionStorage.removeItem('matrix27.admin'); notify(error.message); adminLoginView(); return; }
   const totalMembers = teams.reduce((sum, team) => sum + team.members.length, 0);
   const done = teams.reduce((sum, team) => sum + team.tasks.filter(Boolean).length, 0);
@@ -185,6 +212,8 @@ async function adminDashboard() {
   const assigned = teams.filter(team => team.problem).length;
   app.innerHTML = `<section class="dashboard">
     <header class="page-head"><div><p class="kicker">ByteStorm 2027 · organiser console</p><h1>Mission control.</h1></div><div class="actions"><button class="button" id="adminRefresh">Refresh list</button><button class="button hot" id="adminLogout">Sign out</button></div></header>
+    <section class="race-control card" aria-label="Competition run timer"><div class="race-clock-block"><span class="label">Competition run timer</span><strong id="raceClock">${formatRaceTime(timer?.elapsedMs)}</strong><span class="race-clock-state" id="raceClockState">${timer?.isRunning ? 'RUNNING · live' : 'PAUSED'}</span></div><div class="race-clock-actions"><button class="button primary race-timer-button" type="button" data-timer-mode="play">Play</button><button class="button race-timer-button" type="button" data-timer-mode="pause">Pause</button><button class="button hot race-timer-button" type="button" data-timer-mode="restart">Restart</button></div></section>
+    <section class="race-map-card card"><header class="race-map-heading"><div><p class="kicker">Live competition view</p><h2>The Colosseum</h2><p class="sub">Teams move from the start, through the forest and pond, to the mountain finish.</p></div><span class="race-live-pill"><i></i> LIVE TEAM PROGRESS</span></header><div class="race-map-layout"><canvas id="raceMap" role="img" aria-label="Competition race map showing each team's current stage"></canvas><aside class="race-legend"><h3>Course checkpoints</h3>${raceStages.map((name,index)=>`<div class="race-checkpoint"><span>${String(index+1).padStart(2,'0')}</span>${esc(name)}</div>`).join('')}<p>Forest · boat pond · mountain summit and red finish flag</p></aside></div><div class="race-list-head"><h3>Every team</h3><span>Elapsed time at current checkpoint</span></div><div id="raceTeamList" class="race-team-list"></div></section>
     <section class="admin-kpis">${[['Registered teams', teams.length], ['Team members', totalMembers], ['Statements set', `${assigned}/${teams.length}`], ['Avg. progress', `${avg}%`]].map(([label, value]) => `<article class="admin-kpi"><span>${label}</span><strong>${value}</strong></article>`).join('')}</section>
     ${adminTimelineEditor(timeline)}
     <div class="admin-toolbar"><h2>Registered teams</h2><input id="teamSearch" class="admin-search" type="search" placeholder="Search teams, members, statements…" aria-label="Search teams"></div>
@@ -194,6 +223,13 @@ async function adminDashboard() {
   </section>`;
   document.getElementById('adminLogout').addEventListener('click', () => { sessionStorage.removeItem('matrix27.admin'); adminLoginView(); });
   document.getElementById('adminRefresh').addEventListener('click', adminDashboard);
+  const updateTimerDisplay=value=>{const clock=document.getElementById('raceClock'),state=document.getElementById('raceClockState');if(clock)clock.textContent=formatRaceTime(value?.elapsedMs);if(state)state.textContent=value?.isRunning?'RUNNING · live':'PAUSED';};
+  let timerBase=Number(timer?.elapsedMs||0),timerSyncedAt=Date.now(),timerRunning=!!timer?.isRunning;
+  const tickTimer=()=>updateTimerDisplay({elapsedMs:timerBase+(timerRunning?Date.now()-timerSyncedAt:0),isRunning:timerRunning});
+  const localTimerInterval=setInterval(()=>{if(!document.getElementById('raceClock'))return clearInterval(localTimerInterval);tickTimer();},1000);
+  renderCompetitionMap(teams);
+  document.querySelectorAll('[data-timer-mode]').forEach(button=>button.addEventListener('click',async()=>{const mode=button.dataset.timerMode;document.querySelectorAll('[data-timer-mode]').forEach(item=>item.disabled=true);try{const result=await api('timerControl',{mode},sessionStorage.getItem('matrix27.admin'));timer=result.timer;timerBase=Number(timer.elapsedMs||0);timerSyncedAt=Date.now();timerRunning=!!timer.isRunning;tickTimer();if(mode==='restart')notify('Competition timer restarted.');}catch(error){notify(error.message);}finally{document.querySelectorAll('[data-timer-mode]').forEach(item=>item.disabled=false);}}));
+  adminLiveInterval=setInterval(async()=>{if(!document.getElementById('raceMap'))return clearInterval(adminLiveInterval);try{const snapshot=await api('adminData',{},sessionStorage.getItem('matrix27.admin'));teams=snapshot.teams;timer=snapshot.timer;timerBase=Number(timer.elapsedMs||0);timerSyncedAt=Date.now();timerRunning=!!timer.isRunning;renderCompetitionMap(teams);tickTimer();}catch(error){console.warn('Live competition refresh failed',error);}},5000);
   const timelineRows = document.getElementById('timelineRows');
   document.getElementById('addTimelineStep').addEventListener('click', () => {
     const row = document.createElement('article'); row.className = 'timeline-edit-row'; row.dataset.id = crypto.randomUUID();
