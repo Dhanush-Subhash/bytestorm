@@ -8,6 +8,8 @@ For an existing database, also run `supabase/participation_status_2027.sql` to a
 
 Run `supabase/competition_map_2027.sql` to enable the shared race timer and stage completion times for the admin map.
 
+The admin Colosseum map is drawn in the browser and does not need a 3D library. Drag to orbit, pinch or use the mouse wheel to zoom, and use **Reset camera** to return to the overview. If the timer says `RUN SQL SETUP TO ENABLE TIMER`, run the migration above and redeploy the Vercel project.
+
 ## Vercel settings
 
 In your Vercel project, open **Settings → Environment Variables** and add these for Production:

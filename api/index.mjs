@@ -67,12 +67,17 @@ async function getTeam(id) {
   return teamShape(teams[0], members);
 }
 
-async function getCompetitionTimer() {
-  const rows = await db('competition_control?id=eq.1&select=*');
-  if (!rows.length) throw new Error('Competition timer is not initialized. Run competition_map_2027.sql.');
-  const timer = rows[0];
-  const elapsedMs = Number(timer.accumulated_ms || 0) + (timer.is_running && timer.started_at ? Math.max(0, Date.now() - Date.parse(timer.started_at)) : 0);
-  return { isRunning: timer.is_running, elapsedMs, startedAt: timer.started_at, accumulatedMs: Number(timer.accumulated_ms || 0) };
+async function getCompetitionTimer(allowUnavailable = false) {
+  try {
+    const rows = await db('competition_control?id=eq.1&select=*');
+    if (!rows.length) throw new Error('Competition timer is not initialized. Run competition_map_2027.sql.');
+    const timer = rows[0];
+    const elapsedMs = Number(timer.accumulated_ms || 0) + (timer.is_running && timer.started_at ? Math.max(0, Date.now() - Date.parse(timer.started_at)) : 0);
+    return { isRunning: timer.is_running, elapsedMs, startedAt: timer.started_at, accumulatedMs: Number(timer.accumulated_ms || 0) };
+  } catch (error) {
+    if (!allowUnavailable) throw error;
+    return { isRunning: false, elapsedMs: 0, startedAt: null, accumulatedMs: 0, setupRequired: true };
+  }
 }
 
 export default {
@@ -217,7 +222,7 @@ export default {
         const teams = await db('teams?select=*&order=created_at.desc');
         const members = teams.length ? await db(`members?team_id=in.(${teams.map(team => team.id).join(',')})&select=*&order=joined_at.asc`) : [];
         const settings = await db('event_timeline?id=eq.1&select=items');
-        return json(200, { teams: teams.map(team => teamShape(team, members.filter(member => member.team_id === team.id))), timeline: settings[0]?.items || [], timer: await getCompetitionTimer() });
+        return json(200, { teams: teams.map(team => teamShape(team, members.filter(member => member.team_id === team.id))), timeline: settings[0]?.items || [], timer: await getCompetitionTimer(true) });
       }
 
       return json(400, { error: 'Unknown action.' });
