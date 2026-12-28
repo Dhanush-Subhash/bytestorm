@@ -7,6 +7,8 @@ create table if not exists public.teams (
   code text not null unique check (char_length(code) = 6),
   domain text not null default '',
   problem text not null default '',
+  participation_status text not null default 'pending' check (participation_status in ('pending', 'passed', 'rejected')),
+  status_updated_at timestamptz,
   tasks boolean[] not null default array[false, false, false],
   created_at timestamptz not null default now()
 );

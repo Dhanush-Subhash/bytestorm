@@ -4,6 +4,8 @@
 
 Run `supabase/schema.sql` in the Supabase SQL Editor once. Then run `supabase/event_timeline.sql` in a new query to create and seed the editable event timeline. Both scripts grant the backend `service_role` the table privileges it needs while leaving browser roles revoked. Run `supabase/domains_2027.sql` to clear the two retired AI domains from existing team rows.
 
+For an existing database, also run `supabase/participation_status_2027.sql` to add zonal-round selection status fields.
+
 ## Vercel settings
 
 In your Vercel project, open **Settings → Environment Variables** and add these for Production:

@@ -4,6 +4,7 @@ const app = document.getElementById('app');
 const toast = document.getElementById('toast');
 let current = null;
 let toastTimer;
+const passNoticeShown = new Set();
 async function api(action, data = {}, token = '') {
   const response = await fetch(API_URL, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ action, ...data }) });
   const result = await response.json();
@@ -96,9 +97,26 @@ function showAuthForm(mode) {
 function setError(message) { const target = document.getElementById('formError'); if (target) target.textContent = message; }
 const tasks = ['Complete solution design','Build MATLAB / Simulink prototype','Prepare final submission'];
 function getCurrent() { const member = current?.team.members.find(item => item.id === current.memberId); return member ? { team: current.team, member } : null; }
+function participationLabel(status) {
+  return status === 'passed' ? 'Selected for the next round' : status === 'rejected' ? 'Not selected after the zonal round' : 'Awaiting zonal-round decision';
+}
+function passedAnnouncement(team) {
+  if (team.participationStatus !== 'passed' || !team.statusUpdatedAt) return '';
+  const key = `bytestorm.passed.${team.id}.${team.statusUpdatedAt}`;
+  if (passNoticeShown.has(key)) return '';
+  let openedAt = 0;
+  try {
+    openedAt = Number(localStorage.getItem(key) || 0);
+    if (!openedAt) { openedAt = Date.now(); localStorage.setItem(key, String(openedAt)); }
+  } catch { openedAt ||= Date.now(); }
+  if (Date.now() - openedAt >= 24 * 60 * 60 * 1000) return '';
+  passNoticeShown.add(key);
+  return `<div class="passed-backdrop" id="passedNotice"><section class="passed-panel" role="dialog" aria-modal="true" aria-labelledby="passedTitle"><span class="passed-stamp">PASSED</span><p class="kicker">Zonal round result</p><h2 id="passedTitle">You’re through.</h2><p>${esc(team.name)} has been selected to continue to the next round.</p><button class="button primary" id="dismissPassed" type="button">Let’s go</button></section></div>`;
+}
 function teamView() {
   const found = getCurrent(); if (!found) return loginView();
   const {team, member} = found;
+  const passAnnouncement = passedAnnouncement(team);
   document.title = `ByteStorm — ${team.name}`;
   const progress = team.tasks.filter(Boolean).length;
   const percent = Math.round(progress / tasks.length * 100);
@@ -109,9 +127,10 @@ function teamView() {
       <div class="actions"><button class="button" id="copyCode">Copy team code</button><button class="button hot" id="logout">Sign out</button></div>
     </header>
     <section class="ticket">
-      <div class="ticket-main"><span class="label">Your team</span><h2>${esc(team.name)}</h2><p>${team.members.length} of 4 members · you are ${member.role === 'Leader' ? 'the captain' : 'a member'}</p></div>
+      <div class="ticket-main"><span class="label">Your team</span><div class="team-title-row"><h2>${esc(team.name)}</h2>${team.participationStatus === 'rejected' ? '<span class="team-outcome rejected">Better luck next time</span>' : team.participationStatus === 'passed' ? '<span class="team-outcome passed">Passed</span>' : ''}</div><p>${team.members.length} of 4 members · you are ${member.role === 'Leader' ? 'the captain' : 'a member'}</p></div>
       <button class="stub" id="copyCodeAlt"><span class="label">Join code</span><strong>${esc(team.code)}</strong><span class="label">Click to copy ↗</span></button>
     </section>
+    <section class="participation-status ${esc(team.participationStatus || 'pending')}"><span class="label">Zonal round</span><strong>${esc(participationLabel(team.participationStatus))}</strong></section>
     <section class="card domain-card"><div><p class="label">Team domain</p><h3>${esc(team.domain || 'Not selected')}</h3></div>${member.role === 'Leader' ? `<form id="domainForm"><label class="field"><span>CHANGE DOMAIN</span><select name="domain" required><option value="Hardware"${team.domain === 'Hardware' ? ' selected' : ''}>Hardware</option><option value="Software"${team.domain === 'Software' ? ' selected' : ''}>Software</option></select></label><button class="button" type="submit">Save domain</button><p class="form-error" id="domainError"></p></form>` : `<p class="sub">Only the team captain can change this domain.</p>`}</section>
     <section class="card statement"><div class="meter-top"><h3>Probable problem statement</h3><span class="label tag">Set by organisers</span></div>${team.domain ? `<p class="label domain">${esc(team.domain)}</p>` : ''}<p class="statement-text">${team.problem ? esc(team.problem) : 'Not assigned yet. The organisers will add it here.'}</p></section>
     <section class="card meter"><div class="meter-top"><h3>Project progress</h3><strong>${percent}%</strong></div>
@@ -123,7 +142,8 @@ function teamView() {
       <div class="crew">${team.members.map(person => `<div class="person"><span class="avatar">${esc(initials(person.name))}</span><div><strong>${esc(person.name)}${person.id === member.id ? ' (you)' : ''}</strong><small>${esc(person.email)}</small><span class="label">${roleName(person)}</span></div></div>`).join('')}${'<div class="person empty">Open spot</div>'.repeat(Math.max(0, open))}</div>
       <p class="sub">Progress is saved in this browser for this prototype.</p>
     </section>
-  </section>`;
+  </section>${passAnnouncement}`;
+  document.getElementById('dismissPassed')?.addEventListener('click', () => document.getElementById('passedNotice')?.remove());
   document.getElementById('copyCode').addEventListener('click', copyTeamCode);
   document.getElementById('copyCodeAlt').addEventListener('click', copyTeamCode);
   document.getElementById('domainForm')?.addEventListener('submit', async event => {
@@ -193,6 +213,23 @@ async function adminDashboard() {
     try { await api('saveTimeline', { timeline: items }, sessionStorage.getItem('matrix27.admin')); notify('Event timeline saved.'); }
     catch (error) { notify(error.message); }
   });
+  document.querySelectorAll('.team-status-form').forEach(form => form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const team = teams.find(item => item.id === form.dataset.team);
+    if (!team) return notify('That team no longer exists. Refresh the list.');
+    const button = form.querySelector('button');
+    button.disabled = true;
+    try {
+      const result = await api('setParticipationStatus', { teamId: team.id, status: form.elements.status.value }, sessionStorage.getItem('matrix27.admin'));
+      team.participationStatus = result.status;
+      team.statusUpdatedAt = result.updatedAt;
+      const feedback = form.querySelector('.status-feedback');
+      feedback.textContent = `Saved · ${participationLabel(result.status)}`;
+      feedback.className = `status-feedback ${result.status}`;
+      notify(`Zonal-round result saved for ${team.name}.`);
+    } catch (error) { notify(error.message); }
+    finally { button.disabled = false; }
+  }));
   // hide cards instead of re-rendering, so unsaved edits survive a search
   document.getElementById('teamSearch').addEventListener('input', event => {
     const term = event.target.value.toLowerCase();
@@ -202,7 +239,7 @@ async function adminDashboard() {
     empty.hidden = shown > 0;
     empty.textContent = 'No matching teams found.';
   });
-  document.querySelectorAll('.team-card form').forEach(form => {
+  document.querySelectorAll('.team-card form:not(.team-status-form)').forEach(form => {
     form.addEventListener('input', () => { form.querySelector('button').textContent = 'Save changes'; });
     form.addEventListener('submit', async event => {
       event.preventDefault();
@@ -230,11 +267,13 @@ function adminCard(team) {
   const progress = team.tasks.filter(Boolean).length;
   const captain = team.members.find(member => member.role === 'Leader');
   const logins = team.members.reduce((count, member) => count + (member.loginCount || 0), 0);
+  const status = team.participationStatus || 'pending';
   return `<article class="card team-card" data-search="${esc(searchText(team))}">
     <header class="team-head"><h3>${esc(team.name)}</h3><span class="label tag">${esc(team.code)}</span></header>
     <p class="captain"><span class="label">Team captain</span><strong>★ ${esc(captain?.name || '—')}</strong></p>
     <span class="label">Members · ${team.members.length} of 4</span>
     <ul class="roster">${team.members.map(member => `<li><span class="avatar">${esc(initials(member.name))}</span><div><strong>${esc(member.name)}</strong><small>${esc(member.email)}</small></div><span class="label">${roleName(member)}</span></li>`).join('')}</ul>
+    <form class="team-status-form" data-team="${esc(team.id)}"><label class="field"><span>ZONAL ROUND RESULT</span><select name="status"><option value="pending"${status === 'pending' ? ' selected' : ''}>Awaiting decision</option><option value="passed"${status === 'passed' ? ' selected' : ''}>Passed · selected</option><option value="rejected"${status === 'rejected' ? ' selected' : ''}>Not selected</option></select></label><button class="button" type="submit">Save result</button><p class="status-feedback ${esc(status)}">${esc(participationLabel(status))}</p></form>
     <form data-team="${esc(team.id)}">
       <label class="field"><span>PROBABLE PROBLEM STATEMENT</span><textarea name="problem" rows="4" maxlength="600" placeholder="Write the problem statement this team will see">${esc(team.problem || '')}</textarea></label>
       <button class="button primary">Save changes</button>

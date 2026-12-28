@@ -48,6 +48,8 @@ async function db(path, options = {}) {
 function teamShape(team, members) {
   return {
     id: team.id, name: team.name, code: team.code, domain: team.domain, problem: team.problem,
+    participationStatus: team.participation_status || 'pending',
+    statusUpdatedAt: team.status_updated_at ? new Date(team.status_updated_at).getTime() : null,
     tasks: team.tasks || [false, false, false], createdAt: new Date(team.created_at).getTime(),
     members: members.map(member => ({
       id: member.id, name: member.name, email: member.email, role: member.role,
@@ -141,6 +143,15 @@ export default {
         if (!members.some(member => member.id === session.memberId)) return json(401, { error: 'Your team session has expired.' });
         await db(`teams?id=eq.${session.teamId}`, { method: 'PATCH', body: JSON.stringify({ tasks: input.tasks }) });
         return json(200, { ok: true });
+      }
+
+      if (action === 'setParticipationStatus') {
+        if (session?.type !== 'admin') return json(401, { error: 'Admin sign-in required.' });
+        const status = String(input.status || '');
+        if (!['pending', 'passed', 'rejected'].includes(status)) return json(400, { error: 'Choose pending, passed, or rejected.' });
+        const updatedAt = new Date().toISOString();
+        await db(`teams?id=eq.${encodeURIComponent(input.teamId)}`, { method: 'PATCH', body: JSON.stringify({ participation_status: status, status_updated_at: updatedAt }) });
+        return json(200, { ok: true, status, updatedAt: new Date(updatedAt).getTime() });
       }
 
       if (action === 'adminData' || action === 'saveStatement' || action === 'saveTimeline') {
