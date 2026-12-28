@@ -154,6 +154,13 @@ export default {
         return json(200, { ok: true, status, updatedAt: new Date(updatedAt).getTime() });
       }
 
+      if (action === 'deleteTeam') {
+        if (session?.type !== 'admin') return json(401, { error: 'Admin sign-in required.' });
+        const removed = await db(`teams?id=eq.${encodeURIComponent(input.teamId)}&select=id,name`, { method: 'DELETE', headers: { prefer: 'return=representation' } });
+        if (!removed.length) return json(404, { error: 'That team was not found.' });
+        return json(200, { ok: true, name: removed[0].name });
+      }
+
       if (action === 'adminData' || action === 'saveStatement' || action === 'saveTimeline') {
         if (session?.type !== 'admin') return json(401, { error: 'Admin sign-in required.' });
         if (action === 'saveTimeline') {

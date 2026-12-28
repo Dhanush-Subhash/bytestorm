@@ -15,3 +15,8 @@ begin
       check (participation_status in ('pending', 'passed', 'rejected'));
   end if;
 end $$;
+
+-- Backend access for zonal-result saves and manual team removal.
+grant select, insert, update, delete on public.teams to service_role;
+grant select, insert, update, delete on public.members to service_role;
+grant select, insert, update, delete on public.event_timeline to service_role;

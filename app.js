@@ -230,6 +230,16 @@ async function adminDashboard() {
     } catch (error) { notify(error.message); }
     finally { button.disabled = false; }
   }));
+  document.querySelectorAll('[data-delete-team]').forEach(button => button.addEventListener('click', async () => {
+    const team = teams.find(item => item.id === button.dataset.deleteTeam);
+    if (!team || !window.confirm(`Remove ${team.name} and its members from ByteStorm? This cannot be undone.`)) return;
+    button.disabled = true;
+    try {
+      await api('deleteTeam', { teamId: team.id }, sessionStorage.getItem('matrix27.admin'));
+      await adminDashboard();
+      notify(`${team.name} was removed.`);
+    } catch (error) { button.disabled = false; notify(error.message); }
+  }));
   // hide cards instead of re-rendering, so unsaved edits survive a search
   document.getElementById('teamSearch').addEventListener('input', event => {
     const term = event.target.value.toLowerCase();
@@ -269,7 +279,7 @@ function adminCard(team) {
   const logins = team.members.reduce((count, member) => count + (member.loginCount || 0), 0);
   const status = team.participationStatus || 'pending';
   return `<article class="card team-card" data-search="${esc(searchText(team))}">
-    <header class="team-head"><h3>${esc(team.name)}</h3><span class="label tag">${esc(team.code)}</span></header>
+    <header class="team-head"><h3>${esc(team.name)}</h3><div class="team-admin-actions"><span class="label tag">${esc(team.code)}</span><button class="button hot team-delete-button" type="button" data-delete-team="${esc(team.id)}">Remove team</button></div></header>
     <p class="captain"><span class="label">Team captain</span><strong>★ ${esc(captain?.name || '—')}</strong></p>
     <span class="label">Members · ${team.members.length} of 4</span>
     <ul class="roster">${team.members.map(member => `<li><span class="avatar">${esc(initials(member.name))}</span><div><strong>${esc(member.name)}</strong><small>${esc(member.email)}</small></div><span class="label">${roleName(member)}</span></li>`).join('')}</ul>
