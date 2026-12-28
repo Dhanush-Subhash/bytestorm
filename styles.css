@@ -169,33 +169,7 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
 .race-clock-state{font:700 10px var(--mono);color:var(--muted)}
 .race-clock-actions{display:flex;gap:10px;flex-wrap:wrap}
 .race-timer-button{min-width:82px}.race-timer-button:disabled{opacity:.6;cursor:wait}
-.race-map-card{display:grid;gap:20px;overflow:hidden}
-.race-map-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
-.race-map-heading h2{font-size:clamp(36px,5vw,58px)}
-.race-map-heading .kicker{margin-bottom:8px}
-.race-live-pill{display:flex;align-items:center;gap:8px;border:2px solid var(--ink);padding:7px 10px;background:var(--lime);color:#141210;font:700 10px var(--mono)}
-.race-live-pill i{width:9px;height:9px;border-radius:50%;background:#1a8d43;box-shadow:0 0 0 4px #1a8d4328}
-.race-map-layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(220px,.8fr);gap:16px;align-items:stretch}
-#raceMap{display:block;width:100%;height:360px;border:2px solid var(--ink);background:linear-gradient(145deg,#d7edff,#e9f2c8 65%,#c4dca2)}
-:root[data-theme=dark] #raceMap{background:linear-gradient(145deg,#1d3340,#283a2b 65%,#25291f)}
-#raceMap{cursor:grab;touch-action:none;user-select:none}
-#raceMap:active{cursor:grabbing}
-.race-map-fallback{padding:16px;border:2px solid var(--ink);background:var(--paper);font-weight:700}
 .race-clock-state{max-width:260px}
-.race-legend{display:flex;flex-direction:column;gap:10px;padding:16px;border:2px solid var(--ink);background:var(--paper)}
-.race-legend h3,.race-list-head h3{font-size:20px}
-.race-checkpoint{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:800}
-.race-checkpoint span{display:grid;place-items:center;flex:none;width:27px;height:27px;border:2px solid var(--ink);border-radius:50%;background:var(--lime);color:#141210;font:700 10px var(--mono)}
-.race-legend>p{margin-top:auto;padding-top:10px;border-top:2px dashed var(--ink);font-size:12px;color:var(--muted)}
-.race-list-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:8px}
-.race-list-head>span{font:400 10px var(--mono);color:var(--muted)}
-.race-team-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.race-team-row{display:flex;align-items:center;gap:10px;min-width:0;padding:10px;border:2px solid var(--ink);background:var(--paper)}
-.race-team-number{display:grid;place-items:center;flex:none;width:30px;height:30px;border:2px solid var(--ink);border-radius:50%;background:var(--orange);color:#141210;font:700 10px var(--mono)}
-.race-team-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
-.race-team-main strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
-.race-team-main span{font-size:11px;color:var(--muted)}
-.race-stage-time{font:700 11px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
 .passed-backdrop{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:#111d;backdrop-filter:blur(5px)}
 .passed-panel{width:min(540px,100%);padding:34px 28px;text-align:center;background:var(--paper);color:var(--ink);border:4px solid var(--ink);box-shadow:12px 12px 0 var(--lime)}
 .passed-stamp{display:inline-block;margin:8px auto 24px;padding:12px 30px;border:6px solid #378400;color:#378400;font:800 clamp(40px,10vw,76px)/1 Brico,system-ui,sans-serif;letter-spacing:.07em;transform:rotate(-8deg);box-shadow:5px 5px 0 var(--ink)}
@@ -203,6 +177,46 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
 .passed-panel h2{font-size:clamp(36px,8vw,56px);margin-bottom:12px}
 .passed-panel>p:not(.kicker){max-width:380px;margin:0 auto 24px;color:var(--muted)}
 .team-status-form button:disabled{opacity:.55;cursor:wait}
+.team-award-form{display:grid;grid-template-columns:minmax(160px,1fr) auto;align-items:end;gap:10px;margin:0 0 14px;padding:14px;border:2px dashed var(--orange);background:var(--paper)}
+.team-award-form .field{margin:0}
+.team-award-form select{width:100%;height:42px;border:2px solid var(--ink);background:var(--white);color:var(--ink);padding:0 8px}
+.award-publish{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;border-left:14px solid var(--orange)}
+.award-publish h2{font-size:clamp(28px,4vw,40px)}
+.admin-progress{display:grid;gap:7px}
+.admin-progress>div{display:flex;justify-content:space-between;align-items:center;font:700 11px var(--mono);text-transform:uppercase}
+.admin-progress progress{appearance:none;width:100%;height:14px;border:2px solid var(--ink);background:var(--paper)}
+.admin-progress progress::-webkit-progress-bar{background:var(--paper)}
+.admin-progress progress::-webkit-progress-value{background:var(--lime)}
+.admin-progress progress::-moz-progress-bar{background:var(--lime)}
+.team-stopwatch{display:flex;justify-content:space-between;align-items:center;gap:20px;background:var(--ink);color:var(--paper);border-left:14px solid var(--lime)}
+.team-stopwatch .label{color:var(--lime)}
+.team-stopwatch h3{font:700 clamp(34px,6vw,52px)/1.05 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:.035em;margin-top:8px}
+.team-stopwatch .sub{color:var(--paper);opacity:.75}
+.stopwatch-icon{font-size:52px;color:var(--lime);line-height:1}
+.arena-team-content{flex:1;min-width:0}
+.arena-progress-head{display:flex;justify-content:space-between;gap:8px;margin:10px 0 5px;font:700 10px var(--mono);text-transform:uppercase}
+.arena-progress-track{height:12px;border:2px solid var(--ink);background:var(--paper)}
+.arena-progress-track i{display:block;height:100%;background:var(--lime);transition:width .35s ease}
+.arena-stage{margin:5px 0 8px;font-size:12px;font-weight:800}
+.winner-show{position:relative;isolation:isolate;display:grid;place-items:center;min-height:250px;margin:34px 0 10px;overflow:hidden;padding:24px;background:#141210;color:#fffdf7;border:4px solid var(--ink);box-shadow:8px 8px 0 var(--shadow)}
+.winner-show[hidden]{display:none}
+#winnerFireworks{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.winner-show-copy{position:relative;z-index:1;text-align:center;text-shadow:2px 2px 0 #141210}
+.winner-show-copy h2{font-size:clamp(36px,7vw,66px);margin:4px 0 16px}
+.winner-show-names{display:flex;justify-content:center;gap:24px;flex-wrap:wrap}
+#winnerShowNames{display:flex;justify-content:center;gap:24px;flex-wrap:wrap}
+#winnerShowNames>strong{display:flex;flex-direction:column;font-size:clamp(22px,4vw,34px)}
+#winnerShowNames>strong span{font:700 11px var(--mono);color:var(--lime);text-transform:uppercase}
+.hall-of-fame-section{margin:44px 0 20px;padding:30px 0 12px;border-top:var(--line)}
+.hall-of-fame-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.hall-domain{padding:20px;background:var(--white);border:var(--line);box-shadow:6px 6px 0 var(--shadow)}
+.hall-domain header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+.hall-domain h3{font-size:30px}
+.hall-award{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-top:2px solid var(--ink)}
+.hall-award span{font:700 10px var(--mono);text-transform:uppercase}
+.hall-award strong{text-align:right;font-size:18px}
+.hall-award.winner strong{color:#477100}
+.hall-award.runner_up strong{color:var(--blue)}
 @media(max-width:920px){.team-list{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.tasks{grid-template-columns:1fr}.task{min-height:0}}
 @media(max-width:560px){.brand{font-size:23px}.topbar{gap:8px;padding:12px 14px}.top-actions{gap:6px}.pill{padding:5px 9px;font-size:11px}}
@@ -255,9 +269,6 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
 .timeline-row-actions .button{padding:7px 10px}
 
 @media(max-width:700px){
-  .race-map-layout{grid-template-columns:1fr}
-  #raceMap{height:340px}
-  .race-team-list{grid-template-columns:1fr}
   .event-timeline-section{margin-top:50px}
   .event-flow{display:grid;overflow:visible;gap:12px;padding-left:0}
   .flow-step{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;flex:initial}
@@ -271,4 +282,6 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
   .domain-card form .form-error{grid-column:auto}
   .team-status-form{grid-template-columns:1fr}
   .status-feedback{grid-column:auto}
+  .team-award-form{grid-template-columns:1fr}
+  .hall-of-fame-grid{grid-template-columns:1fr}
 }

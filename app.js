@@ -5,6 +5,10 @@ const toast = document.getElementById('toast');
 let current = null;
 let toastTimer;
 let adminLiveInterval;
+let teamTimerInterval;
+let teamSyncInterval;
+let homeLiveInterval;
+let arenaLiveInterval;
 const passNoticeShown = new Set();
 async function api(action, data = {}, token = '') {
   const response = await fetch(API_URL, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ action, ...data }) });
@@ -43,12 +47,15 @@ function loginView() {
     <header class="event-section-head"><div><p class="kicker">The day, in motion</p><h2 id="eventTimelineTitle">Event timeline</h2></div><p class="sub">A quick map of what the teams will move through.</p></header>
     <div class="event-flow" id="eventTimeline" aria-live="polite"><p class="event-loading">Loading the event flow…</p></div>
   </section>`;
+  app.insertAdjacentHTML('beforeend', `<section class="winner-show" id="winnerShow" hidden><canvas id="winnerFireworks" aria-hidden="true"></canvas><div class="winner-show-copy"><p class="kicker">ByteStorm 2027 · final results</p><h2>And the winners are…</h2><div id="winnerShowNames"></div></div></section><section class="hall-of-fame-section" aria-labelledby="hallTitle"><header class="event-section-head"><div><p class="kicker">ByteStorm 2027</p><h2 id="hallTitle">Hall of Fame</h2></div><p class="sub">Hardware and Software champions, plus their runners-up.</p></header><div class="hall-of-fame-grid" id="hallOfFame"><p class="event-loading">Results will appear here when published.</p></div></section>`);
   document.querySelectorAll('[data-tab]').forEach(tab => tab.addEventListener('click', () => showAuthForm(tab.dataset.tab)));
   showAuthForm('login');
   const surface = document.getElementById('surface');
   surface?.addEventListener('surfaceactivate', openArena);
   surface?.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openArena(); } });
   refreshEventTimeline();
+  clearInterval(homeLiveInterval);
+  homeLiveInterval=setInterval(refreshEventTimeline,15000);
   fx.view('login');
 }
 function renderTimeline(items) {
@@ -58,22 +65,40 @@ function renderTimeline(items) {
   target.innerHTML = items.map((item, index) => `<article class="flow-step"><span class="flow-index">${String(index + 1).padStart(2, '0')}</span><div class="flow-card"><span class="flow-time">${esc(item.time || 'Time TBA')}</span><h3>${esc(item.title)}</h3><p>${esc(item.detail || '')}</p></div></article>`).join('');
 }
 async function refreshEventTimeline() {
-  try { const data = await api('eventSnapshot'); renderTimeline(data.timeline); }
+  try { const data = await api('eventSnapshot'); renderTimeline(data.timeline); renderHallOfFame(data); if(data.finished) showWinnerFireworks(data.winners); }
   catch { renderTimeline([]); }
 }
+function renderHallOfFame(data) {
+  const target=document.getElementById('hallOfFame');if(!target)return;
+  if(!data.finished){target.innerHTML='<p class="event-loading">The Hall of Fame will be revealed when the competition ends.</p>';return;}
+  const ranks=[['winner','Winner'],['runner_up','Runner-up']];
+  target.innerHTML=['Hardware','Software'].map(domain=>`<article class="hall-domain"><header><span class="label">Domain</span><h3>${domain}</h3></header>${ranks.map(([rank,label])=>{const team=data.winners?.find(item=>item.domain===domain&&item.awardRank===rank);return `<div class="hall-award ${rank}"><span>${label}</span><strong>${team?esc(team.name):'To be announced'}</strong></div>`;}).join('')}</article>`).join('');
+}
+function showWinnerFireworks(winners=[]) {
+  const section=document.getElementById('winnerShow');if(!section||section.dataset.shown)return;section.dataset.shown='true';section.hidden=false;
+  const names=['Hardware','Software'].map(domain=>{const team=winners.find(item=>item.domain===domain&&item.awardRank==='winner');return team?`<strong>${esc(team.name)}</strong><span>${domain} winner</span>`:'';}).filter(Boolean);
+  document.getElementById('winnerShowNames').innerHTML=names.join('');
+  const canvas=document.getElementById('winnerFireworks'),ctx=canvas.getContext('2d');if(!ctx)return;
+  const dpr=Math.min(window.devicePixelRatio||1,2),width=section.clientWidth,height=section.getBoundingClientRect().height||300;canvas.width=width*dpr;canvas.height=height*dpr;ctx.scale(dpr,dpr);
+  const colors=['#ff541f','#244cff','#c6f432','#ff9ecf','#ffd13c','#ffffff'],sparks=[];let frames=0;
+  const burst=()=>{const cx=Math.random()*width,cy=25+Math.random()*height*.66,color=colors[Math.floor(Math.random()*colors.length)];for(let i=0;i<32;i++){const angle=Math.random()*Math.PI*2,speed=1+Math.random()*4;sparks.push({x:cx,y:cy,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:45+Math.random()*20,color});}};
+  const animate=()=>{ctx.clearRect(0,0,width,height);if(frames%20===0)burst();for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.035;p.life--;ctx.globalAlpha=Math.max(0,p.life/65);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3);if(p.life<=0)sparks.splice(i,1);}ctx.globalAlpha=1;frames++;if(frames<420)requestAnimationFrame(animate);};animate();
+}
 function closeArena() {
+  clearInterval(arenaLiveInterval);
   document.getElementById('arenaBackdrop')?.remove();
   document.removeEventListener('keydown', arenaKeyHandler);
 }
 function arenaKeyHandler(event) { if (event.key === 'Escape') closeArena(); }
 async function openArena() {
   if (document.getElementById('arenaBackdrop')) return;
-  document.body.insertAdjacentHTML('beforeend', `<div class="arena-backdrop" id="arenaBackdrop"><section class="arena-panel" role="dialog" aria-modal="true" aria-labelledby="arenaTitle"><header class="arena-head"><div><p class="kicker">ByteStorm · live floor</p><h2 id="arenaTitle">The colosseum</h2></div><button class="button arena-close" type="button" aria-label="Close event view">×</button></header><div class="arena-summary" id="arenaSummary"><p>Loading the teams…</p></div><div class="arena-rosters" id="arenaRosters"></div><footer class="arena-foot"><span>Team roster only · no project progress</span><button class="button" id="arenaRefresh" type="button">Refresh</button></footer></section></div>`);
+  document.body.insertAdjacentHTML('beforeend', `<div class="arena-backdrop" id="arenaBackdrop"><section class="arena-panel" role="dialog" aria-modal="true" aria-labelledby="arenaTitle"><header class="arena-head"><div><p class="kicker">ByteStorm · live floor</p><h2 id="arenaTitle">The Colosseum</h2></div><button class="button arena-close" type="button" aria-label="Close event view">×</button></header><div class="arena-summary" id="arenaSummary"><p>Loading the teams…</p></div><div class="arena-rosters" id="arenaRosters"></div><footer class="arena-foot"><span>Loading team progress…</span><button class="button" id="arenaRefresh" type="button">Refresh</button></footer></section></div>`);
   document.getElementById('arenaBackdrop').addEventListener('click', event => { if (event.target.id === 'arenaBackdrop') closeArena(); });
   document.querySelector('.arena-close').addEventListener('click', closeArena);
   document.getElementById('arenaRefresh').addEventListener('click', loadArena);
   document.addEventListener('keydown', arenaKeyHandler);
   await loadArena();
+  clearInterval(arenaLiveInterval);arenaLiveInterval=setInterval(loadArena,7000);
 }
 async function loadArena() {
   const summary = document.getElementById('arenaSummary'), rosters = document.getElementById('arenaRosters');
@@ -82,7 +107,8 @@ async function loadArena() {
   try {
     const data = await api('eventSnapshot');
     summary.innerHTML = `<strong>${data.teams.length}</strong><span>teams</span><b>·</b><strong>${data.memberCount}</strong><span>students checked in</span>`;
-    rosters.innerHTML = data.teams.length ? data.teams.map((team, index) => `<article class="arena-team"><span class="arena-team-number">${String(index + 1).padStart(2, '0')}</span><div><h3>${esc(team.name)}</h3><ul>${team.members.map(name => `<li>${esc(name)}</li>`).join('') || '<li>Waiting for teammates</li>'}</ul></div></article>`).join('') : '<p class="event-loading">No teams have registered yet.</p>';
+    rosters.innerHTML = data.teams.length ? data.teams.map((team, index) => `<article class="arena-team"><span class="arena-team-number">${String(index + 1).padStart(2, '0')}</span><div class="arena-team-content"><h3>${esc(team.name)}</h3><div class="arena-progress-head"><span>${esc(team.domain||'Domain not set')}</span><strong>${team.progress}%</strong></div><div class="arena-progress-track"><i style="width:${team.progress}%"></i></div><p class="arena-stage">${esc(raceStages[raceStageIndex(team)])}</p><ul>${team.members.map(name => `<li>${esc(name)}</li>`).join('') || '<li>Waiting for teammates</li>'}</ul></div></article>`).join('') : '<p class="event-loading">No teams have registered yet.</p>';
+    const foot=document.querySelector('.arena-foot span');if(foot)foot.textContent=data.finished?'Final results published · fireworks are live':'Team progress updates live · timer follows organiser stopwatch';
   } catch { summary.innerHTML = '<p>Could not load the live team list. Try refresh.</p>'; rosters.innerHTML = ''; }
 }
 function showAuthForm(mode) {
@@ -115,6 +141,9 @@ function passedAnnouncement(team) {
   return `<div class="passed-backdrop" id="passedNotice"><section class="passed-panel" role="dialog" aria-modal="true" aria-labelledby="passedTitle"><span class="passed-stamp">PASSED</span><p class="kicker">Zonal round result</p><h2 id="passedTitle">You’re through.</h2><p>${esc(team.name)} has been selected to continue to the next round.</p><button class="button primary" id="dismissPassed" type="button">Let’s go</button></section></div>`;
 }
 function teamView() {
+  clearInterval(homeLiveInterval);
+  clearInterval(teamTimerInterval);
+  clearInterval(teamSyncInterval);
   const found = getCurrent(); if (!found) return loginView();
   const {team, member} = found;
   const passAnnouncement = passedAnnouncement(team);
@@ -143,6 +172,7 @@ function teamView() {
       <div class="crew">${team.members.map(person => `<div class="person"><span class="avatar">${esc(initials(person.name))}</span><div><strong>${esc(person.name)}${person.id === member.id ? ' (you)' : ''}</strong><small>${esc(person.email)}</small><span class="label">${roleName(person)}</span></div></div>`).join('')}${'<div class="person empty">Open spot</div>'.repeat(Math.max(0, open))}</div>
       <p class="sub">Progress is saved in this browser for this prototype.</p>
     </section>
+    <section class="card team-stopwatch"><div><p class="label">Team stopwatch</p><h3 id="teamClock">${formatRaceTime(team.teamTimerMs || 0)}</h3><p class="sub" id="teamClockState">${team.tasks.every(Boolean) ? 'Paused · all checkpoints complete' : team.teamTimerRunning ? 'Synced to the organiser timer' : 'Waiting for organiser timer'}</p></div><span class="stopwatch-icon" aria-hidden="true">◷</span></section>
   </section>${passAnnouncement}`;
   document.getElementById('dismissPassed')?.addEventListener('click', () => document.getElementById('passedNotice')?.remove());
   document.getElementById('copyCode').addEventListener('click', copyTeamCode);
@@ -153,14 +183,20 @@ function teamView() {
     try { await api('saveDomain', { domain }, current.token); current.team.domain = domain; teamView(); notify(`Team domain changed to ${domain}.`); }
     catch (error) { const target = document.getElementById('domainError'); if (target) target.textContent = error.message; }
   });
-  document.getElementById('logout').addEventListener('click', () => { current = null; localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); loginView(); });
+  document.getElementById('logout').addEventListener('click', () => { clearInterval(teamTimerInterval);clearInterval(teamSyncInterval); current = null; localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); loginView(); });
+  let teamClockBase=Number(team.teamTimerMs||0),teamClockSyncedAt=Date.now(),teamClockRunning=!!team.teamTimerRunning;
+  const tickTeamClock=()=>{const clock=document.getElementById('teamClock'),state=document.getElementById('teamClockState');if(!clock)return;clock.textContent=formatRaceTime(teamClockBase+(teamClockRunning?Date.now()-teamClockSyncedAt:0));state.textContent=current.team.tasks.every(Boolean)?'Paused · all checkpoints complete':teamClockRunning?'Synced to the organiser timer':'Waiting for organiser timer';};
+  teamTimerInterval=setInterval(tickTeamClock,1000);
+  const syncTeamClock=async()=>{try{const snapshot=await api('team',{},current.token);current.team=snapshot.team;teamClockBase=Number(snapshot.team.teamTimerMs||0);teamClockSyncedAt=Date.now();teamClockRunning=!!snapshot.team.teamTimerRunning;tickTeamClock();}catch(error){console.warn('Team stopwatch sync failed',error);}};
+  teamSyncInterval=setInterval(()=>{if(!document.getElementById('teamClock'))return clearInterval(teamSyncInterval);syncTeamClock();},5000);
   document.querySelectorAll('[data-task]').forEach(button => button.addEventListener('click', async () => {
     const i = Number(button.dataset.task);
     const nextTasks = [...team.tasks];
     nextTasks[i] = !nextTasks[i];
     const box = button.getBoundingClientRect();
-    try { await api('toggleTask', { tasks: nextTasks }, current.token); } catch (error) { notify(error.message); return; }
+    let result;try { result=await api('toggleTask', { tasks: nextTasks }, current.token); } catch (error) { notify(error.message); return; }
     current.team.tasks = nextTasks;
+    current.team.teamTimerMs=result.teamTimerMs;current.team.teamTimerRunning=result.teamTimerRunning;
     teamView();
     const next = document.querySelector(`[data-task="${i}"]`);
     next.focus({preventScroll: true});
@@ -177,60 +213,7 @@ async function copyTeamCode(){const found=getCurrent();if(!found)return;try{awai
 const raceStages = ['Start', 'Complete solution design', 'Build MATLAB / Simulink prototype', 'Prepare to final submission'];
 function formatRaceTime(ms = 0) { const seconds=Math.max(0,Math.floor(Number(ms)/1000)),hours=Math.floor(seconds/3600),minutes=Math.floor((seconds%3600)/60),rest=seconds%60; return `${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(rest).padStart(2,'0')}`; }
 function raceStageIndex(team) { const values=team.tasks||[];let stage=0;while(stage<3&&values[stage])stage++;return stage; }
-function renderRaceTeamList(teams) {
-  const target=document.getElementById('raceTeamList'); if(!target)return;
-  target.innerHTML=teams.length?teams.map((team,index)=>{const stage=raceStageIndex(team),stageTime=stage>0?team.taskElapsedMs?.[stage-1]:null;return `<article class="race-team-row"><span class="race-team-number">${String(index+1).padStart(2,'0')}</span><div class="race-team-main"><strong>${esc(team.name)}</strong><span>${esc(raceStages[stage])}</span></div><span class="race-stage-time">${stageTime==null?'—':formatRaceTime(stageTime)}</span></article>`;}).join(''):'<p class="event-loading">Teams will appear here when they register.</p>';
-}
-let competitionCamera={yaw:-.58,pitch:.86,distance:18};
-function drawCompetitionMap(teams) {
-  const canvas=document.getElementById('raceMap');if(!canvas)return;
-  canvas._raceTeams=teams;
-  const rect=canvas.getBoundingClientRect(),width=Math.max(320,rect.width),height=Math.max(280,rect.height),dpr=Math.min(window.devicePixelRatio||1,2);
-  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
-  const ctx=canvas.getContext('2d');if(!ctx){canvas.insertAdjacentHTML('afterend','<p class="race-map-fallback">This browser could not draw the competition map. Try a current version of Chrome, Edge, Firefox, or Safari.</p>');return;}
-  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
-  const dark=document.documentElement.dataset.theme==='dark',ink=dark?'#f2ecdf':'#141210';
-  const bg=ctx.createLinearGradient(0,0,0,height);bg.addColorStop(0,dark?'#182832':'#c8e4f0');bg.addColorStop(.55,dark?'#273a30':'#e7e6cb');bg.addColorStop(1,dark?'#18231e':'#b2c58b');ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
-  const yaw=competitionCamera.yaw,pitch=competitionCamera.pitch,distance=competitionCamera.distance,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),focal=height*1.15;
-  const project=(x,y,z)=>{const rx=x*cy-z*sy,rz=x*sy+z*cy,py=y*cp-rz*sp,depth=y*sp+rz*cp,scale=focal/(distance+depth);return {x:width*.5+rx*scale,y:height*.60-py*scale,scale,depth};};
-  const hill=(x,z)=>2.5*Math.exp(-((x-5.25)**2/5+(z+.15)**2/4));
-  const triangle=(a,b,c,color,stroke='')=>{ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.closePath();ctx.fillStyle=color;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=.65;ctx.stroke();}};
-  // Triangulated terrain mesh with raised ground under the final mountain.
-  const cells=[];for(let ix=0;ix<22;ix++)for(let iz=0;iz<14;iz++){const x=-8+ix*.73,z=-5+iz*.77,x2=x+.73,z2=z+.77;const a=project(x,hill(x,z),z),b=project(x2,hill(x2,z),z),c=project(x2,hill(x2,z2),z2),d=project(x,hill(x,z2),z2);cells.push({depth:(a.depth+b.depth+c.depth+d.depth)/4,parts:[[a,b,c],[a,c,d]],ix,iz});}cells.sort((a,b)=>b.depth-a.depth);
-  for(const cell of cells){const tint=(cell.ix+cell.iz)%2;const color=cell.ix>16&&cell.iz>4&&cell.iz<10?(tint?'#b59678':'#c6a887'):(tint?(dark?'#47734a':'#91b86b'):(dark?'#3c6846':'#a0c879'));for(const tri of cell.parts)triangle(...tri,color,dark?'#d2e8b333':'#263a242b');}
-  const line=(points,color,lw=2,dash=[])=>{ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);};
-  const course=[[-7,0],[-3.5,0],[0,.15],[3.1,-.2],[5.6,-.1]].map(([x,z])=>project(x,hill(x,z)+.08,z));line(course,ink,2,[7,6]);
-  // Forest checkpoint: little trunks and layered conifer meshes.
-  for(let i=0;i<11;i++){const x=-4.5+(i%4)*.72,z=-1.35+Math.floor(i/4)*.85,p=project(x,hill(x,z),z),top=project(x,hill(x,z)+1.35+(i%3)*.14,z),left=project(x-.42,hill(x,z)+.12,z),right=project(x+.42,hill(x,z)+.12,z);ctx.fillStyle='#76532e';ctx.fillRect(p.x-2,p.y-7,4,9);triangle(top,left,right,['#246440','#307b49','#37884d'][i%3],ink);const mid=project(x,hill(x,z)+.63,z);triangle(mid,project(x-.32,hill(x,z)+.1,z),project(x+.32,hill(x,z)+.1,z),'#3b9654');}
-  // Pond, shoreline, and the little boat.
-  const pondCenter=project(0,hill(0,0)+.04,0);ctx.beginPath();ctx.ellipse(pondCenter.x,pondCenter.y+4,Math.max(30,58*pondCenter.scale),Math.max(10,21*pondCenter.scale),-.1,0,Math.PI*2);ctx.fillStyle='#49b7d1';ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.stroke();
-  const boat=[project(-.55,.18,0),project(.65,.18,0),project(.4,.11,0),project(-.35,.11,0)];ctx.beginPath();boat.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle='#82532c';ctx.fill();ctx.stroke();const mast=project(0,.95,0),hull=project(0,.18,0);line([hull,mast],ink,2);triangle(mast,project(.48,.27,0),project(.04,.27,0),'#fff3d7',ink);
-  // Mountain facets above the raised mesh, summit marker and red finish flag.
-  const baseL=project(3.6,hill(3.6,-.1)+.2,-.1),baseR=project(6.8,hill(6.8,-.1)+.2,-.1),summit=project(5.25,3.25,-.15);triangle(summit,baseL,baseR,dark?'#a38c79':'#c2a487',ink);triangle(summit,project(4.8,2.3,-.15),baseL,dark?'#796b63':'#8d8b83');triangle(summit,project(5.65,2.25,-.15),baseR,dark?'#c0aa91':'#e0c5a0');
-  const flagBase=project(5.25,3.3,-.15),flagTop=project(5.25,4.15,-.15);line([flagBase,flagTop],ink,3);triangle(flagTop,project(6.05,3.95,-.15),project(5.25,3.76,-.15),'#e53227',ink);
-  // Starting gate.
-  const gateL=project(-7,.08,-.45),gateR=project(-7,.08,.45),gateTL=project(-7,1.4,-.45),gateTR=project(-7,1.4,.45);line([gateL,gateTL,gateTR,gateR],ink,4);line([gateTL,gateTR],'#ff541f',5);
-  const checkpointLabels=[['START',-7,0,.3],['FOREST',-3.5,0,.4],['POND + BOAT',0,0,.6],['MOUNTAIN',5.1,-1,1],['FINISH',5.25,-.15,4.25]];
-  ctx.font='700 10px monospace';ctx.textAlign='center';ctx.textBaseline='middle';for(const [label,x,z,y] of checkpointLabels){const p=project(x,y,z),w=ctx.measureText(label).width+14;ctx.fillStyle=dark?'#1e1c19':'#fffdf7';ctx.strokeStyle=ink;ctx.lineWidth=1.5;ctx.fillRect(p.x-w/2,p.y-10,w,20);ctx.strokeRect(p.x-w/2,p.y-10,w,20);ctx.fillStyle=ink;ctx.fillText(label,p.x,p.y);}
-  const locations=[[-7,0],[-3.5,0],[0,.15],[5.1,-.9]],colors=['#ff541f','#244cff','#c6f432','#ff9ecf','#8fa4ff','#ffd13c'];
-  (teams||[]).forEach((team,index)=>{const stage=raceStageIndex(team),[bx,bz]=locations[stage],lane=(index%5)-2,row=Math.floor(index/5),x=bx+lane*.48,z=bz+row*.48,y=hill(x,z);const feet=project(x,y,z),head=project(x,y+1.05,z),shoulder=project(x,y+.72,z),color=colors[index%colors.length];
-    // Shadow, torso, head, arms, and feet make each captain read as a person in the world.
-    ctx.beginPath();ctx.ellipse(feet.x,feet.y+2,Math.max(5,9*feet.scale),Math.max(2,4*feet.scale),0,0,Math.PI*2);ctx.fillStyle='#17201655';ctx.fill();
-    const body=project(x,y+.34,z);ctx.strokeStyle=ink;ctx.lineWidth=Math.max(2,4*body.scale);line([body,project(x-.15,y+.1,z),project(x-.2,y,z)],ink,Math.max(1.5,2.3*body.scale));line([body,project(x+.15,y+.1,z),project(x+.2,y,z)],ink,Math.max(1.5,2.3*body.scale));
-    ctx.beginPath();ctx.ellipse(body.x,body.y,Math.max(4,7*body.scale),Math.max(6,12*body.scale),0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=1.5;ctx.stroke();
-    const neck=project(x,y+.53,z);ctx.beginPath();ctx.arc(head.x,head.y,Math.max(4,6*head.scale),0,Math.PI*2);ctx.fillStyle='#e7b991';ctx.fill();ctx.stroke();
-    const leader=team.members?.find(person=>person.role==='Leader')?.name||'Captain';const name=leader.split(/\s+/)[0];ctx.font='700 9px monospace';const label=`${index+1} ${name}`,w=ctx.measureText(label).width+10,lx=head.x,ly=head.y-16;ctx.fillStyle=dark?'#171614':'#fffdf7';ctx.strokeStyle=ink;ctx.lineWidth=1;ctx.fillRect(lx-w/2,ly-7,w,14);ctx.strokeRect(lx-w/2,ly-7,w,14);ctx.fillStyle=ink;ctx.fillText(label,lx,ly);
-  });
-  // On-map camera hints are always visible, including when there are no registered teams.
-  ctx.textAlign='left';ctx.font='700 10px monospace';ctx.fillStyle=dark?'#fffdf7':'#141210';ctx.fillText('DRAG TO ORBIT · PINCH / WHEEL TO ZOOM',12,height-14);
-  if(!canvas.dataset.cameraBound){canvas.dataset.cameraBound='true';const pointers=new Map();let lastPinch=0,lastX=0,lastY=0;
-    canvas.addEventListener('pointerdown',event=>{canvas.setPointerCapture(event.pointerId);pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});lastX=event.clientX;lastY=event.clientY;if(pointers.size===2){const pts=[...pointers.values()];lastPinch=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);}});
-    canvas.addEventListener('pointermove',event=>{if(!pointers.has(event.pointerId))return;pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});if(pointers.size===1){competitionCamera.yaw+=(event.clientX-lastX)*.009;competitionCamera.pitch=Math.max(.38,Math.min(1.34,competitionCamera.pitch+(event.clientY-lastY)*.006));lastX=event.clientX;lastY=event.clientY;}else{const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);if(lastPinch)competitionCamera.distance=Math.max(9,Math.min(32,competitionCamera.distance*lastPinch/Math.max(1,dist)));lastPinch=dist;}drawCompetitionMap(canvas._raceTeams||[]);});
-    const release=event=>{pointers.delete(event.pointerId);if(pointers.size<2)lastPinch=0;};canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);canvas.addEventListener('lostpointercapture',release);
-    canvas.addEventListener('wheel',event=>{event.preventDefault();competitionCamera.distance=Math.max(9,Math.min(32,competitionCamera.distance+event.deltaY*.018));drawCompetitionMap(canvas._raceTeams||[]);},{passive:false});
-  }
-}
-function renderCompetitionMap(teams){renderRaceTeamList(teams);drawCompetitionMap(teams);}
+function updateAdminTeamProgress(teams){for(const team of teams){const card=document.querySelector(`[data-team-card="${CSS.escape(team.id)}"]`);if(!card)continue;const value=Math.round(team.tasks.filter(Boolean).length/tasks.length*100),bar=card.querySelector('[data-progress-bar]'),label=card.querySelector('[data-progress-label]');if(bar)bar.value=value;if(label)label.textContent=`${value}% · ${team.tasks.filter(Boolean).length}/${tasks.length}`;}}
 function adminLoginView(){document.title='ByteStorm — Admin access';app.innerHTML=`<section class="hero admin-hero"><div class="hero-copy"><p class="kicker">ByteStorm 2027 · ORGANISER CONSOLE</p><h1>Keep every<br><mark>team</mark> in view.</h1><p class="lede">The organiser dashboard shows every team and its captain, and lets you set their problem statements.</p></div><figure class="plot"><canvas id="surface" aria-label="Rotating 3D surface plot"></canvas><figcaption>&gt;&gt; surf(peaks) <span>drag to spin</span></figcaption></figure><section class="card auth-card"><h2>Admin sign in</h2><p class="sub">Sign in to the ByteStorm organiser console.</p><form id="adminForm"><label class="field"><span>ADMIN USERNAME</span><input name="username" type="text" placeholder="Admin username" autocomplete="username" required></label><label class="field"><span>PASSWORD</span><input name="password" type="password" placeholder="Enter password" autocomplete="current-password" required></label><button class="button primary">Open organiser dashboard <span>→</span></button><p class="form-error" id="formError"></p></form><a class="back-link" href="/">← Back to team portal</a></section></section>`;document.getElementById('adminForm').addEventListener('submit',async event=>{event.preventDefault();const data=new FormData(event.currentTarget);try{const result=await api('adminLogin',{username:data.get('username'),password:data.get('password')});sessionStorage.setItem('matrix27.admin',result.token);await adminDashboard();}catch(error){reportError(error);}});fx.view('admin-login');}
 async function adminDashboard() {
   clearInterval(adminLiveInterval);
@@ -244,8 +227,8 @@ async function adminDashboard() {
   const assigned = teams.filter(team => team.problem).length;
   app.innerHTML = `<section class="dashboard">
     <header class="page-head"><div><p class="kicker">ByteStorm 2027 · organiser console</p><h1>Mission control.</h1></div><div class="actions"><button class="button" id="adminRefresh">Refresh list</button><button class="button hot" id="adminLogout">Sign out</button></div></header>
-    <section class="race-control card" aria-label="Competition run timer"><div class="race-clock-block"><span class="label">Competition run timer</span><strong id="raceClock">${formatRaceTime(timer?.elapsedMs)}</strong><span class="race-clock-state" id="raceClockState">${timer?.setupRequired ? 'RUN SQL SETUP TO ENABLE TIMER' : timer?.isRunning ? 'RUNNING · live' : 'PAUSED'}</span></div><div class="race-clock-actions"><button class="button primary race-timer-button" type="button" data-timer-mode="play"${timer?.setupRequired ? ' disabled' : ''}>Play</button><button class="button race-timer-button" type="button" data-timer-mode="pause"${timer?.setupRequired ? ' disabled' : ''}>Pause</button><button class="button hot race-timer-button" type="button" data-timer-mode="restart"${timer?.setupRequired ? ' disabled' : ''}>Restart</button></div></section>
-    <section class="race-map-card card"><header class="race-map-heading"><div><p class="kicker">Live competition view</p><h2>The Colosseum</h2><p class="sub">Teams move from the start, through the forest and pond, to the mountain finish.</p></div><span class="race-live-pill"><i></i> LIVE TEAM PROGRESS</span></header><div class="race-map-layout"><canvas id="raceMap" role="img" aria-label="Interactive 3D competition map. Drag to orbit, pinch or scroll to zoom. Team captains appear as characters on the course."></canvas><aside class="race-legend"><h3>Course checkpoints</h3>${raceStages.map((name,index)=>`<div class="race-checkpoint"><span>${String(index+1).padStart(2,'0')}</span>${esc(name)}</div>`).join('')}<p>Forest · boat pond · mountain summit and red finish flag</p><button id="raceResetView" class="button" type="button">Reset camera</button></aside></div><div class="race-list-head"><h3>Every team</h3><span>Elapsed time at current checkpoint</span></div><div id="raceTeamList" class="race-team-list"></div></section>
+    <section class="race-control card" aria-label="Competition run timer"><div class="race-clock-block"><span class="label">Competition run timer</span><strong id="raceClock">${formatRaceTime(timer?.elapsedMs)}</strong><span class="race-clock-state" id="raceClockState">${timer?.setupRequired ? 'RUN SQL SETUP TO ENABLE TIMER' : timer?.isFinished ? 'COMPETITION FINISHED' : timer?.isRunning ? 'RUNNING · live' : 'PAUSED'}</span></div><div class="race-clock-actions"><button class="button primary race-timer-button" type="button" data-timer-mode="play"${timer?.setupRequired||timer?.isFinished ? ' disabled' : ''}>Play</button><button class="button race-timer-button" type="button" data-timer-mode="pause"${timer?.setupRequired||timer?.isFinished ? ' disabled' : ''}>Pause</button><button class="button hot race-timer-button" type="button" data-timer-mode="restart"${timer?.setupRequired||timer?.isFinished ? ' disabled' : ''}>Restart</button></div></section>
+    <section class="award-publish card"><div><p class="kicker">Final results</p><h2>${timer?.isFinished ? 'Winners are published' : 'Choose the winners'}</h2><p class="sub">Set one winner and one runner-up for each domain below, then publish the results to the login page.</p></div><button class="button hot" id="publishWinners" type="button"${timer?.isFinished ? ' disabled' : ''}>${timer?.isFinished ? 'Competition finished' : 'Publish winners & finish'}</button></section>
     <section class="admin-kpis">${[['Registered teams', teams.length], ['Team members', totalMembers], ['Statements set', `${assigned}/${teams.length}`], ['Avg. progress', `${avg}%`]].map(([label, value]) => `<article class="admin-kpi"><span>${label}</span><strong>${value}</strong></article>`).join('')}</section>
     ${adminTimelineEditor(timeline)}
     <div class="admin-toolbar"><h2>Registered teams</h2><input id="teamSearch" class="admin-search" type="search" placeholder="Search teams, members, statements…" aria-label="Search teams"></div>
@@ -255,14 +238,14 @@ async function adminDashboard() {
   </section>`;
   document.getElementById('adminLogout').addEventListener('click', () => { sessionStorage.removeItem('matrix27.admin'); adminLoginView(); });
   document.getElementById('adminRefresh').addEventListener('click', adminDashboard);
-  const updateTimerDisplay=value=>{const clock=document.getElementById('raceClock'),state=document.getElementById('raceClockState');if(clock)clock.textContent=formatRaceTime(value?.elapsedMs);if(state)state.textContent=value?.setupRequired?'RUN SQL SETUP TO ENABLE TIMER':value?.isRunning?'RUNNING · live':'PAUSED';document.querySelectorAll('[data-timer-mode]').forEach(button=>button.disabled=!!value?.setupRequired);};
-  let timerBase=Number(timer?.elapsedMs||0),timerSyncedAt=Date.now(),timerRunning=!!timer?.isRunning,timerNeedsSetup=!!timer?.setupRequired;
-  const tickTimer=()=>updateTimerDisplay({elapsedMs:timerBase+(timerRunning?Date.now()-timerSyncedAt:0),isRunning:timerRunning,setupRequired:timerNeedsSetup});
+  const updateTimerDisplay=value=>{const clock=document.getElementById('raceClock'),state=document.getElementById('raceClockState');if(clock)clock.textContent=formatRaceTime(value?.elapsedMs);if(state)state.textContent=value?.setupRequired?'RUN SQL SETUP TO ENABLE TIMER':value?.isFinished?'COMPETITION FINISHED':value?.isRunning?'RUNNING · live':'PAUSED';document.querySelectorAll('[data-timer-mode]').forEach(button=>button.disabled=!!value?.setupRequired||!!value?.isFinished);};
+  let timerBase=Number(timer?.elapsedMs||0),timerSyncedAt=Date.now(),timerRunning=!!timer?.isRunning,timerNeedsSetup=!!timer?.setupRequired,timerFinished=!!timer?.isFinished;
+  const tickTimer=()=>updateTimerDisplay({elapsedMs:timerBase+(timerRunning?Date.now()-timerSyncedAt:0),isRunning:timerRunning,setupRequired:timerNeedsSetup,isFinished:timerFinished});
   const localTimerInterval=setInterval(()=>{if(!document.getElementById('raceClock'))return clearInterval(localTimerInterval);tickTimer();},1000);
-  renderCompetitionMap(teams);
-  document.getElementById('raceResetView').addEventListener('click',()=>{competitionCamera={yaw:-.58,pitch:.86,distance:18};drawCompetitionMap(teams);});
-  document.querySelectorAll('[data-timer-mode]').forEach(button=>button.addEventListener('click',async()=>{const mode=button.dataset.timerMode;document.querySelectorAll('[data-timer-mode]').forEach(item=>item.disabled=true);try{const result=await api('timerControl',{mode},sessionStorage.getItem('matrix27.admin'));timer=result.timer;timerNeedsSetup=!!timer.setupRequired;timerBase=Number(timer.elapsedMs||0);timerSyncedAt=Date.now();timerRunning=!!timer.isRunning;tickTimer();if(mode==='restart')notify('Competition timer restarted.');}catch(error){notify(error.message);}finally{if(!timerNeedsSetup)document.querySelectorAll('[data-timer-mode]').forEach(item=>item.disabled=false);}}));
-  adminLiveInterval=setInterval(async()=>{if(!document.getElementById('raceMap'))return clearInterval(adminLiveInterval);try{const snapshot=await api('adminData',{},sessionStorage.getItem('matrix27.admin'));teams=snapshot.teams;timer=snapshot.timer;timerNeedsSetup=!!timer.setupRequired;timerBase=Number(timer.elapsedMs||0);timerSyncedAt=Date.now();timerRunning=!!timer.isRunning;renderCompetitionMap(teams);tickTimer();}catch(error){console.warn('Live competition refresh failed',error);}},5000);
+  updateAdminTeamProgress(teams);
+  document.getElementById('publishWinners').addEventListener('click',async event=>{const button=event.currentTarget;button.disabled=true;try{await api('finishCompetition',{},sessionStorage.getItem('matrix27.admin'));notify('Final results published. The fireworks will appear on the login page.');await adminDashboard();}catch(error){notify(error.message);button.disabled=false;}});
+  document.querySelectorAll('[data-timer-mode]').forEach(button=>button.addEventListener('click',async()=>{const mode=button.dataset.timerMode;document.querySelectorAll('[data-timer-mode]').forEach(item=>item.disabled=true);try{const result=await api('timerControl',{mode},sessionStorage.getItem('matrix27.admin'));timer=result.timer;timerNeedsSetup=!!timer.setupRequired;timerFinished=!!timer.isFinished;timerBase=Number(timer.elapsedMs||0);timerSyncedAt=Date.now();timerRunning=!!timer.isRunning;tickTimer();if(mode==='restart')notify('Competition timer restarted.');}catch(error){notify(error.message);}finally{if(!timerNeedsSetup&&!timerFinished)document.querySelectorAll('[data-timer-mode]').forEach(item=>item.disabled=false);}}));
+  adminLiveInterval=setInterval(async()=>{if(!document.getElementById('raceClock'))return clearInterval(adminLiveInterval);try{const snapshot=await api('adminData',{},sessionStorage.getItem('matrix27.admin'));teams=snapshot.teams;timer=snapshot.timer;timerNeedsSetup=!!timer.setupRequired;timerFinished=!!timer.isFinished;timerBase=Number(timer.elapsedMs||0);timerSyncedAt=Date.now();timerRunning=!!timer.isRunning;updateAdminTeamProgress(teams);tickTimer();}catch(error){console.warn('Live admin refresh failed',error);}},5000);
   const timelineRows = document.getElementById('timelineRows');
   document.getElementById('addTimelineStep').addEventListener('click', () => {
     const row = document.createElement('article'); row.className = 'timeline-edit-row'; row.dataset.id = crypto.randomUUID();
@@ -299,6 +282,12 @@ async function adminDashboard() {
     } catch (error) { notify(error.message); }
     finally { button.disabled = false; }
   }));
+  document.querySelectorAll('.team-award-form').forEach(form=>form.addEventListener('submit',async event=>{
+    event.preventDefault();const team=teams.find(item=>item.id===form.dataset.team);if(!team)return notify('That team no longer exists. Refresh the list.');
+    const button=form.querySelector('button'),wasFinished=!!timer?.isFinished;button.disabled=true;
+    try{const result=await api('setTeamAward',{teamId:team.id,awardRank:form.elements.awardRank.value},sessionStorage.getItem('matrix27.admin'));team.awardRank=result.awardRank;if(wasFinished)await adminDashboard();notify(`${team.name} award placement saved.`);}
+    catch(error){notify(error.message);}finally{button.disabled=false;}
+  }));
   document.querySelectorAll('[data-delete-team]').forEach(button => button.addEventListener('click', async () => {
     const team = teams.find(item => item.id === button.dataset.deleteTeam);
     if (!team || !window.confirm(`Remove ${team.name} and its members from ByteStorm? This cannot be undone.`)) return;
@@ -318,7 +307,7 @@ async function adminDashboard() {
     empty.hidden = shown > 0;
     empty.textContent = 'No matching teams found.';
   });
-  document.querySelectorAll('.team-card form:not(.team-status-form)').forEach(form => {
+  document.querySelectorAll('.team-card form:not(.team-status-form):not(.team-award-form)').forEach(form => {
     form.addEventListener('input', () => { form.querySelector('button').textContent = 'Save changes'; });
     form.addEventListener('submit', async event => {
       event.preventDefault();
@@ -347,17 +336,18 @@ function adminCard(team) {
   const captain = team.members.find(member => member.role === 'Leader');
   const logins = team.members.reduce((count, member) => count + (member.loginCount || 0), 0);
   const status = team.participationStatus || 'pending';
-  return `<article class="card team-card" data-search="${esc(searchText(team))}">
+  return `<article class="card team-card" data-team-card="${esc(team.id)}" data-search="${esc(searchText(team))}">
     <header class="team-head"><h3>${esc(team.name)}</h3><div class="team-admin-actions"><span class="label tag">${esc(team.code)}</span><button class="button hot team-delete-button" type="button" data-delete-team="${esc(team.id)}">Remove team</button></div></header>
     <p class="captain"><span class="label">Team captain</span><strong>★ ${esc(captain?.name || '—')}</strong></p>
     <span class="label">Members · ${team.members.length} of 4</span>
     <ul class="roster">${team.members.map(member => `<li><span class="avatar">${esc(initials(member.name))}</span><div><strong>${esc(member.name)}</strong><small>${esc(member.email)}</small></div><span class="label">${roleName(member)}</span></li>`).join('')}</ul>
     <form class="team-status-form" data-team="${esc(team.id)}"><label class="field"><span>ZONAL ROUND RESULT</span><select name="status"><option value="pending"${status === 'pending' ? ' selected' : ''}>Awaiting decision</option><option value="passed"${status === 'passed' ? ' selected' : ''}>Passed · selected</option><option value="rejected"${status === 'rejected' ? ' selected' : ''}>Not selected</option></select></label><button class="button" type="submit">Save result</button><p class="status-feedback ${esc(status)}">${esc(participationLabel(status))}</p></form>
+    <form class="team-award-form" data-team="${esc(team.id)}"><label class="field"><span>FINAL DOMAIN PLACEMENT</span><select name="awardRank"><option value="none"${!team.awardRank?' selected':''}>No award</option><option value="winner"${team.awardRank==='winner'?' selected':''}>Winner · ${esc(team.domain||'set domain first')}</option><option value="runner_up"${team.awardRank==='runner_up'?' selected':''}>Runner-up · ${esc(team.domain||'set domain first')}</option></select></label><button class="button" type="submit">Save placement</button></form>
     <form data-team="${esc(team.id)}">
       <label class="field"><span>PROBABLE PROBLEM STATEMENT</span><textarea name="problem" rows="4" maxlength="600" placeholder="Write the problem statement this team will see">${esc(team.problem || '')}</textarea></label>
       <button class="button primary">Save changes</button>
     </form>
-    <p class="team-meta">Progress ${progress}/${tasks.length} · ${logins} logins · last ${lastLogin(team)}</p>
+    <div class="admin-progress"><div><strong>Progress</strong><span data-progress-label>${Math.round(progress/tasks.length*100)}% · ${progress}/${tasks.length}</span></div><progress data-progress-bar max="100" value="${Math.round(progress/tasks.length*100)}" aria-label="${esc(team.name)} progress"></progress></div><p class="team-meta">${logins} logins · last ${lastLogin(team)}</p>
   </article>`;
 }
 function lastLogin(team){const latest=team.members.map(member=>member.lastLoginAt||member.joinedAt).filter(Boolean).sort((a,b)=>b-a)[0];return latest?new Date(latest).toLocaleString(): '—';}

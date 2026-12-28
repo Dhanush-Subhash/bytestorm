@@ -11,6 +11,8 @@ create table if not exists public.teams (
   status_updated_at timestamptz,
   tasks boolean[] not null default array[false, false, false],
   task_elapsed_ms bigint[] not null default array[null::bigint, null::bigint, null::bigint],
+  team_timer_frozen_ms bigint,
+  award_rank text check (award_rank in ('winner', 'runner_up')),
   created_at timestamptz not null default now()
 );
 
@@ -43,9 +45,11 @@ create table if not exists public.competition_control (
   is_running boolean not null default false,
   started_at timestamptz,
   accumulated_ms bigint not null default 0 check (accumulated_ms >= 0),
+  is_finished boolean not null default false,
   updated_at timestamptz not null default now()
 );
 alter table public.competition_control enable row level security;
 revoke all on public.competition_control from anon, authenticated;
 grant select, insert, update, delete on public.competition_control to service_role;
 insert into public.competition_control (id) values (1) on conflict (id) do nothing;
+create unique index if not exists teams_unique_domain_award on public.teams(domain, award_rank) where award_rank is not null;

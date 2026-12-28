@@ -6,9 +6,11 @@ Run `supabase/schema.sql` in the Supabase SQL Editor once. Then run `supabase/ev
 
 For an existing database, also run `supabase/participation_status_2027.sql` to add zonal-round selection status fields and grant the Vercel backend the required team update/removal privileges.
 
-Run `supabase/competition_map_2027.sql` to enable the shared race timer and stage completion times for the admin map.
+Run `supabase/competition_map_2027.sql` to enable the shared organiser stopwatch and stage completion times.
 
-The admin Colosseum map is drawn in the browser and does not need a 3D library. Drag to orbit, pinch or use the mouse wheel to zoom, and use **Reset camera** to return to the overview. If the timer says `RUN SQL SETUP TO ENABLE TIMER`, run the migration above and redeploy the Vercel project.
+Run `supabase/team_stopwatch_awards_2027.sql` after that to add each team’s synced stopwatch, final awards, and published-results flag. The admin page lets you assign a winner and runner-up to Hardware and Software, then publish the four placements. Publishing pauses the shared stopwatch and triggers the login-page fireworks and Hall of Fame.
+
+The login-page Colosseum shows live team progress bars. A team stopwatch follows the admin stopwatch, pauses at 100%, and resumes from the admin stopwatch value if progress is unchecked. For existing databases, run both migration files above in Supabase SQL Editor and redeploy the Vercel project.
 
 ## Vercel settings
 
