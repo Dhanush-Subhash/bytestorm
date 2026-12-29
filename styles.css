@@ -311,3 +311,10 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
 .brand:hover .bolt,.brand:hover .storm{animation-duration:.8s}
 @keyframes strike{0%,78%,100%{transform:none}80%{transform:translateY(-.14em) scale(1.15)}83%{transform:translateY(.05em)}86%{opacity:.25}89%{opacity:1;transform:none}}
 @keyframes jolt{0%,82%,94%,100%{transform:rotate(-3deg)}84%{transform:translate(.03em,.02em) rotate(1deg)}87%{transform:translate(-.02em,0) rotate(-6deg)}90%{transform:translate(.01em,0) rotate(-1deg)}}
+
+/* Coordinators */
+.coordinator-section{margin:44px 0 18px;padding-top:30px;border-top:var(--line)}
+.coordinator-list{list-style:none;padding:0;margin:22px 0 0;display:flex;flex-wrap:wrap;gap:14px}
+.coordinator-list li{border:var(--line);background:var(--white);box-shadow:5px 5px 0 var(--ink);padding:12px 20px;font-weight:800;font-size:19px;overflow-wrap:anywhere}
+.coordinator-admin{list-style:none;padding:0;margin:8px 0}.coordinator-admin li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--ink)}
+.coordinator-form{display:flex;gap:10px;margin-bottom:20px}.coordinator-form input{height:42px;border:var(--line);background:var(--white);padding:0 12px;flex:1}

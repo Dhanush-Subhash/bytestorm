@@ -53,6 +53,7 @@ function loginView() {
   const surface = document.getElementById('surface');
   surface?.addEventListener('surfaceactivate', openArena);
   surface?.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openArena(); } });
+  app.insertAdjacentHTML('beforeend', coordinatorKinds.map(([kind, title]) => `<section class="coordinator-section" aria-labelledby="${kind}Title"><header class="event-section-head"><h2 id="${kind}Title">${title}</h2></header><ul class="coordinator-list" id="${kind}List"><li class="event-loading">Loading names…</li></ul></section>`).join(''));
   refreshEventTimeline();
   clearInterval(homeLiveInterval);
   homeLiveInterval=setInterval(refreshEventTimeline,15000);
@@ -65,8 +66,48 @@ function renderTimeline(items) {
   target.innerHTML = items.map((item, index) => `<article class="flow-step"><span class="flow-index">${String(index + 1).padStart(2, '0')}</span><div class="flow-card"><span class="flow-time">${esc(item.time || 'Time TBA')}</span><h3>${esc(item.title)}</h3><p>${esc(item.detail || '')}</p></div></article>`).join('');
 }
 async function refreshEventTimeline() {
-  try { const data = await api('eventSnapshot'); renderTimeline(data.timeline); renderHallOfFame(data); if(data.finished) showWinnerFireworks(data.winners); }
-  catch { renderTimeline([]); }
+  try { const data = await api('eventSnapshot'); renderTimeline(data.timeline); renderHallOfFame(data); renderCoordinators(data.coordinators); if(data.finished) showWinnerFireworks(data.winners); }
+  catch { renderTimeline([]); renderCoordinators(); }
+}
+const coordinatorKinds = [['faculty', 'Faculty coordinators'], ['student', 'Student coordinators']];
+function renderCoordinators(people) {
+  coordinatorKinds.forEach(([kind]) => {
+    const target = document.getElementById(`${kind}List`);
+    if (!target) return;
+    const names = (people || []).filter(person => person.kind === kind);
+    target.innerHTML = names.length ? names.map(person => `<li>${esc(person.name)}</li>`).join('') : '<li class="event-loading">Names will be announced soon.</li>';
+  });
+}
+function adminCoordinatorRow(person) {
+  return `<li data-id="${esc(person.id)}"><span>${esc(person.name)}</span><button class="button hot team-delete-button" type="button" data-delete-coordinator>Delete</button></li>`;
+}
+function adminCoordinatorEditor(people) {
+  if (!people) return '<p class="admin-note">To manage coordinators, run supabase/coordinators.sql in Supabase, then refresh.</p>';
+  return `<section class="card"><h2>Coordinators</h2>${coordinatorKinds.map(([kind, title]) => `<h3>${title}</h3><ul class="coordinator-admin">${people.filter(person => person.kind === kind).map(adminCoordinatorRow).join('')}</ul><form class="coordinator-form" data-kind="${kind}"><input class="admin-search" name="person" maxlength="60" required placeholder="Name" aria-label="${title}: new name"><button class="button" type="submit">Add</button></form>`).join('')}</section>`;
+}
+function bindCoordinatorEditor() {
+  const token = () => sessionStorage.getItem('matrix27.admin');
+  document.querySelectorAll('.coordinator-form').forEach(form => form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = form.querySelector('button');
+    button.disabled = true;
+    try {
+      const result = await api('addCoordinator', { kind: form.dataset.kind, name: form.elements.person.value }, token());
+      form.previousElementSibling.insertAdjacentHTML('beforeend', adminCoordinatorRow(result.coordinator));
+      form.reset();
+      notify('Coordinator added.');
+    } catch (error) { notify(error.message); }
+    finally { button.disabled = false; }
+  }));
+  document.querySelectorAll('.coordinator-admin').forEach(list => list.addEventListener('click', async event => {
+    const button = event.target.closest('[data-delete-coordinator]');
+    if (!button) return;
+    const row = button.closest('li');
+    if (!confirm(`Delete ${row.querySelector('span').textContent}?`)) return;
+    button.disabled = true;
+    try { await api('deleteCoordinator', { id: row.dataset.id }, token()); row.remove(); notify('Coordinator deleted.'); }
+    catch (error) { notify(error.message); button.disabled = false; }
+  }));
 }
 function renderHallOfFame(data) {
   const target=document.getElementById('hallOfFame');if(!target)return;
@@ -218,8 +259,8 @@ function adminLoginView(){document.title='ByteStorm — Admin access';app.innerH
 async function adminDashboard() {
   clearInterval(adminLiveInterval);
   document.title = 'ByteStorm — Organiser dashboard';
-  let teams, timeline, timer;
-  try { const data = await api('adminData', {}, sessionStorage.getItem('matrix27.admin')); teams = data.teams; timeline = data.timeline; timer = data.timer; }
+  let teams, timeline, timer, coordinators;
+  try { const data = await api('adminData', {}, sessionStorage.getItem('matrix27.admin')); teams = data.teams; timeline = data.timeline; timer = data.timer; coordinators = data.coordinators; }
   catch (error) { sessionStorage.removeItem('matrix27.admin'); notify(error.message); adminLoginView(); return; }
   const totalMembers = teams.reduce((sum, team) => sum + team.members.length, 0);
   const done = teams.reduce((sum, team) => sum + team.tasks.filter(Boolean).length, 0);
@@ -231,6 +272,7 @@ async function adminDashboard() {
     <section class="award-publish card"><div><p class="kicker">Final results</p><h2>${timer?.isFinished ? 'Winners are published' : 'Choose the winners'}</h2><p class="sub">Set one winner and one runner-up for each domain below, then publish the results to the login page.</p></div><button class="button hot" id="publishWinners" type="button"${timer?.isFinished ? ' disabled' : ''}>${timer?.isFinished ? 'Competition finished' : 'Publish winners & finish'}</button></section>
     <section class="admin-kpis">${[['Registered teams', teams.length], ['Team members', totalMembers], ['Statements set', `${assigned}/${teams.length}`], ['Avg. progress', `${avg}%`]].map(([label, value]) => `<article class="admin-kpi"><span>${label}</span><strong>${value}</strong></article>`).join('')}</section>
     ${adminTimelineEditor(timeline)}
+    ${adminCoordinatorEditor(coordinators)}
     <div class="admin-toolbar"><h2>Registered teams</h2><input id="teamSearch" class="admin-search" type="search" placeholder="Search teams, members, statements…" aria-label="Search teams"></div>
     <div class="team-list">${teams.map(adminCard).join('')}</div>
     <p class="card empty-note" id="noTeams"${teams.length ? ' hidden' : ''}>No teams have registered in this browser yet.</p>
@@ -243,6 +285,7 @@ async function adminDashboard() {
   const tickTimer=()=>updateTimerDisplay({elapsedMs:timerBase+(timerRunning?Date.now()-timerSyncedAt:0),isRunning:timerRunning,setupRequired:timerNeedsSetup,isFinished:timerFinished});
   const localTimerInterval=setInterval(()=>{if(!document.getElementById('raceClock'))return clearInterval(localTimerInterval);tickTimer();},1000);
   updateAdminTeamProgress(teams);
+  bindCoordinatorEditor();
   document.getElementById('publishWinners').addEventListener('click',async event=>{const button=event.currentTarget;button.disabled=true;try{await api('finishCompetition',{},sessionStorage.getItem('matrix27.admin'));notify('Final results published. The fireworks will appear on the login page.');await adminDashboard();}catch(error){notify(error.message);button.disabled=false;}});
   document.querySelectorAll('[data-timer-mode]').forEach(button=>button.addEventListener('click',async()=>{const mode=button.dataset.timerMode;document.querySelectorAll('[data-timer-mode]').forEach(item=>item.disabled=true);try{const result=await api('timerControl',{mode},sessionStorage.getItem('matrix27.admin'));timer=result.timer;timerNeedsSetup=!!timer.setupRequired;timerFinished=!!timer.isFinished;timerBase=Number(timer.elapsedMs||0);timerSyncedAt=Date.now();timerRunning=!!timer.isRunning;tickTimer();if(mode==='restart')notify('Competition timer restarted.');}catch(error){notify(error.message);}finally{if(!timerNeedsSetup&&!timerFinished)document.querySelectorAll('[data-timer-mode]').forEach(item=>item.disabled=false);}}));
   adminLiveInterval=setInterval(async()=>{if(!document.getElementById('raceClock'))return clearInterval(adminLiveInterval);try{const snapshot=await api('adminData',{},sessionStorage.getItem('matrix27.admin'));teams=snapshot.teams;timer=snapshot.timer;timerNeedsSetup=!!timer.setupRequired;timerFinished=!!timer.isFinished;timerBase=Number(timer.elapsedMs||0);timerSyncedAt=Date.now();timerRunning=!!timer.isRunning;updateAdminTeamProgress(teams);tickTimer();}catch(error){console.warn('Live admin refresh failed',error);}},5000);
