@@ -32,6 +32,27 @@ function esc(value) { return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp
 function initials(name) { return String(name).trim().split(/\s+/).slice(0,2).map(part => part[0] || '').join('').toUpperCase(); }
 function code() { const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return Array.from({length:6},() => alphabet[Math.floor(Math.random()*alphabet.length)]).join(''); }
 function routeIsAdmin() { const path = location.pathname.replace(/\/$/,''); return path === '/admin' || path.startsWith('/admin/') || new URLSearchParams(location.search).get('admin') === '1'; }
+function initLogoPlane() {
+  if (routeIsAdmin() || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const logo = document.querySelector('.logo-flight'), motion = document.getElementById('logoPlaneMotion');
+  if (!logo || !motion) return;
+  const colors = ['#244cff', '#ff541f', '#c6f432', '#ff9ecf'];
+  let lastColor = '';
+  const range = (min, max) => min + Math.random() * (max - min);
+  const appear = () => {
+    let color;
+    do { color = colors[Math.floor(Math.random() * colors.length)]; } while (colors.length > 1 && color === lastColor);
+    lastColor = color;
+    logo.style.setProperty('--plane-fill', color);
+    logo.classList.add('plane-visible');
+    motion.beginElement();
+    setTimeout(() => {
+      logo.classList.remove('plane-visible');
+      setTimeout(appear, range(50000, 70000));
+    }, 4600);
+  };
+  setTimeout(appear, range(15000, 60000));
+}
 function loginView() {
   document.title = 'ByteStorm — Team Portal';
   app.innerHTML = `<section class="hero">
@@ -296,16 +317,24 @@ async function adminDashboard() {
   const assigned = teams.filter(team => team.problem).length;
   app.innerHTML = `<section class="dashboard">
     <header class="page-head"><div><p class="kicker">ByteStorm 2027 · organiser console</p><h1>Mission control.</h1></div><div class="actions"><button class="button" id="adminRefresh">Refresh list</button><button class="button hot" id="adminLogout">Sign out</button></div></header>
-    <section class="race-control card" aria-label="Competition run timer"><div class="race-clock-block"><span class="label">Competition run timer</span><strong id="raceClock">${formatRaceTime(timer?.elapsedMs)}</strong><span class="race-clock-state" id="raceClockState">${timer?.setupRequired ? 'RUN SQL SETUP TO ENABLE TIMER' : timer?.isFinished ? 'COMPETITION FINISHED' : timer?.isRunning ? 'RUNNING · live' : 'PAUSED'}</span></div><div class="race-clock-actions"><button class="button primary race-timer-button" type="button" data-timer-mode="play"${timer?.setupRequired||timer?.isFinished ? ' disabled' : ''}>Play</button><button class="button race-timer-button" type="button" data-timer-mode="pause"${timer?.setupRequired||timer?.isFinished ? ' disabled' : ''}>Pause</button><button class="button hot race-timer-button" type="button" data-timer-mode="restart"${timer?.setupRequired||timer?.isFinished ? ' disabled' : ''}>Restart</button></div></section>
-    <section class="award-publish card"><div><p class="kicker">Final results</p><h2>${timer?.isFinished ? 'Winners are published' : 'Choose the winners'}</h2><p class="sub">Set one winner and one runner-up for each domain below, then publish the results to the login page.</p></div><button class="button hot" id="publishWinners" type="button"${timer?.isFinished ? ' disabled' : ''}>${timer?.isFinished ? 'Competition finished' : 'Publish winners & finish'}</button></section>
     <section class="admin-kpis">${[['Registered teams', teams.length], ['Team members', totalMembers], ['Statements set', `${assigned}/${teams.length}`], ['Avg. progress', `${avg}%`]].map(([label, value]) => `<article class="admin-kpi"><span>${label}</span><strong>${value}</strong></article>`).join('')}</section>
-    ${adminTimelineEditor(timeline)}
-    ${adminCoordinatorEditor(coordinators)}
-    <div class="admin-toolbar"><h2>Registered teams</h2><input id="teamSearch" class="admin-search" type="search" placeholder="Search teams, members, statements…" aria-label="Search teams"></div>
-    <div class="team-list">${teams.map(adminCard).join('')}</div>
-    <p class="card empty-note" id="noTeams"${teams.length ? ' hidden' : ''}>No teams have registered in this browser yet.</p>
+    <details class="admin-panel" data-admin-panel="controls"><summary>Competition controls <small>Timer and final results</small></summary><div class="admin-panel-body">
+      <section class="race-control card" aria-label="Competition run timer"><div class="race-clock-block"><span class="label">Competition run timer</span><strong id="raceClock">${formatRaceTime(timer?.elapsedMs)}</strong><span class="race-clock-state" id="raceClockState">${timer?.setupRequired ? 'RUN SQL SETUP TO ENABLE TIMER' : timer?.isFinished ? 'COMPETITION FINISHED' : timer?.isRunning ? 'RUNNING · live' : 'PAUSED'}</span></div><div class="race-clock-actions"><button class="button primary race-timer-button" type="button" data-timer-mode="play"${timer?.setupRequired||timer?.isFinished ? ' disabled' : ''}>Play</button><button class="button race-timer-button" type="button" data-timer-mode="pause"${timer?.setupRequired||timer?.isFinished ? ' disabled' : ''}>Pause</button><button class="button hot race-timer-button" type="button" data-timer-mode="restart"${timer?.setupRequired||timer?.isFinished ? ' disabled' : ''}>Restart</button></div></section>
+      <section class="award-publish card"><div><p class="kicker">Final results</p><h2>${timer?.isFinished ? 'Winners are published' : 'Choose the winners'}</h2><p class="sub">Set one winner and one runner-up for each domain below, then publish the results to the login page.</p></div><button class="button hot" id="publishWinners" type="button"${timer?.isFinished ? ' disabled' : ''}>${timer?.isFinished ? 'Competition finished' : 'Publish winners & finish'}</button></section>
+    </div></details>
+    <details class="admin-panel" data-admin-panel="event"><summary>Event setup <small>Timeline and coordinators</small></summary><div class="admin-panel-body">${adminTimelineEditor(timeline)}${adminCoordinatorEditor(coordinators)}</div></details>
+    <details class="admin-panel" data-admin-panel="teams"><summary>Registered teams <small>${teams.length} teams · search, results, statements</small></summary><div class="admin-panel-body">
+      <div class="admin-toolbar"><h2>Find a team</h2><input id="teamSearch" class="admin-search" type="search" placeholder="Search teams, members, statements…" aria-label="Search teams"></div>
+      <div class="team-list">${teams.map(adminCard).join('')}</div>
+      <p class="card empty-note" id="noTeams"${teams.length ? ' hidden' : ''}>No teams have registered in this browser yet.</p>
+    </div></details>
     <p class="admin-note"><strong>Shared event data:</strong> teams, progress, and timeline edits are stored in Supabase for the whole event.</p>
   </section>`;
+  document.querySelectorAll('[data-admin-panel]').forEach(panel => {
+    const key = `matrix27.admin.panel.${panel.dataset.adminPanel}`;
+    panel.open = sessionStorage.getItem(key) === 'true';
+    panel.addEventListener('toggle', () => sessionStorage.setItem(key, String(panel.open)));
+  });
   document.getElementById('adminLogout').addEventListener('click', () => { sessionStorage.removeItem('matrix27.admin'); adminLoginView(); });
   document.getElementById('adminRefresh').addEventListener('click', adminDashboard);
   const updateTimerDisplay=value=>{const clock=document.getElementById('raceClock'),state=document.getElementById('raceClockState');if(clock)clock.textContent=formatRaceTime(value?.elapsedMs);if(state)state.textContent=value?.setupRequired?'RUN SQL SETUP TO ENABLE TIMER':value?.isFinished?'COMPETITION FINISHED':value?.isRunning?'RUNNING · live':'PAUSED';document.querySelectorAll('[data-timer-mode]').forEach(button=>button.disabled=!!value?.setupRequired||!!value?.isFinished);};
@@ -424,6 +453,7 @@ function adminCard(team) {
 function lastLogin(team){const latest=team.members.map(member=>member.lastLoginAt||member.joinedAt).filter(Boolean).sort((a,b)=>b-a)[0];return latest?new Date(latest).toLocaleString(): '—';}
 async function init(){
   if(routeIsAdmin()){if(sessionStorage.getItem('matrix27.admin')) await adminDashboard(); else adminLoginView();return;}
+  initLogoPlane();
   try {
     const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY) || 'null');
     if (saved?.token) {
