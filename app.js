@@ -9,6 +9,9 @@ let teamTimerInterval;
 let teamSyncInterval;
 let homeLiveInterval;
 let arenaLiveInterval;
+let logoPlaneSpawn = null;
+let logoPlaneHideTimer = null;
+let logoPlaneNextTimer = null;
 const passNoticeShown = new Set();
 async function api(action, data = {}, token = '') {
   const response = await fetch(API_URL, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ action, ...data }) });
@@ -40,18 +43,21 @@ function initLogoPlane() {
   let lastColor = '';
   const range = (min, max) => min + Math.random() * (max - min);
   const appear = () => {
+    clearTimeout(logoPlaneHideTimer);
+    clearTimeout(logoPlaneNextTimer);
     let color;
     do { color = colors[Math.floor(Math.random() * colors.length)]; } while (colors.length > 1 && color === lastColor);
     lastColor = color;
     logo.style.setProperty('--plane-fill', color);
     logo.classList.add('plane-visible');
     motion.beginElement();
-    setTimeout(() => {
+    logoPlaneHideTimer = setTimeout(() => {
       logo.classList.remove('plane-visible');
-      setTimeout(appear, range(50000, 70000));
+      logoPlaneNextTimer = setTimeout(appear, range(50000, 70000));
     }, 4600);
   };
-  setTimeout(appear, range(15000, 60000));
+  logoPlaneSpawn = appear;
+  logoPlaneNextTimer = setTimeout(appear, range(15000, 60000));
 }
 function loginView() {
   document.title = 'ByteStorm — Team Portal';
@@ -454,6 +460,7 @@ function lastLogin(team){const latest=team.members.map(member=>member.lastLoginA
 async function init(){
   if(routeIsAdmin()){if(sessionStorage.getItem('matrix27.admin')) await adminDashboard(); else adminLoginView();return;}
   initLogoPlane();
+  document.getElementById('spawnPlane')?.addEventListener('click', () => logoPlaneSpawn?.());
   try {
     const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY) || 'null');
     if (saved?.token) {
