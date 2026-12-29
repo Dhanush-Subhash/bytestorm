@@ -62,12 +62,14 @@ function loginView() {
 function renderTimeline(items) {
   const target = document.getElementById('eventTimeline');
   if (!target) return;
-  if (!items?.length) { target.innerHTML = '<p class="event-loading">The event flow is being prepared.</p>'; return; }
+  if (!items?.length) { target.classList.remove('flow-fits'); target.style.removeProperty('--flow-count'); target.innerHTML = '<p class="event-loading">The event flow is being prepared.</p>'; return; }
+  target.style.setProperty('--flow-count', Math.min(items.length, 4));
+  target.classList.toggle('flow-fits', items.length <= 4);
   target.innerHTML = items.map((item, index) => `<article class="flow-step"><span class="flow-index">${String(index + 1).padStart(2, '0')}</span><div class="flow-card"><span class="flow-time">${esc(item.time || 'Time TBA')}</span><h3>${esc(item.title)}</h3><p>${esc(item.detail || '')}</p></div></article>`).join('');
 }
 async function refreshEventTimeline() {
   try { const data = await api('eventSnapshot'); renderTimeline(data.timeline); renderHallOfFame(data); renderCoordinators(data.coordinators); if(data.finished) showWinnerFireworks(data.winners); }
-  catch { renderTimeline([]); renderCoordinators(); }
+  catch { renderTimeline([]); renderHallOfFame(null, true); renderCoordinators(); }
 }
 const coordinatorKinds = [['faculty', 'Faculty coordinators'], ['student', 'Student coordinators']];
 function renderCoordinators(people) {
@@ -109,8 +111,9 @@ function bindCoordinatorEditor() {
     catch (error) { notify(error.message); button.disabled = false; }
   }));
 }
-function renderHallOfFame(data) {
+function renderHallOfFame(data, failed = false) {
   const target=document.getElementById('hallOfFame');if(!target)return;
+  if(failed){target.innerHTML='<p class="event-loading hall-status">Could not load the results right now. They will retry automatically.</p>';return;}
   if(!data.finished){target.innerHTML='<p class="event-loading">The Hall of Fame will be revealed when the competition ends.</p>';return;}
   const ranks=[['winner','Winner'],['runner_up','Runner-up']];
   target.innerHTML=['Hardware','Software'].map(domain=>`<article class="hall-domain"><header><span class="label">Domain</span><h3>${domain}</h3></header>${ranks.map(([rank,label])=>{const team=data.winners?.find(item=>item.domain===domain&&item.awardRank===rank);return `<div class="hall-award ${rank}"><span>${label}</span><strong>${team?esc(team.name):'To be announced'}</strong></div>`;}).join('')}</article>`).join('');
