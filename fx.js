@@ -2,9 +2,6 @@
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const words = ['THINK TOGETHER', 'BUILD FORWARD', 'MATLAB', 'SIMULINK', 'AI IN AGRICULTURE', 'AI IN DISASTER MANAGEMENT', 'BYTESTORM', 'VJEC'];
-  const strip = words.map(w => `<span>${w}</span><b>✦</b>`).join('');
-  document.querySelector('.ticker div').innerHTML = strip + strip;
 
   /* ---------- draggable 3D surface: MATLAB's "peaks" function ---------- */
   const N = 30;

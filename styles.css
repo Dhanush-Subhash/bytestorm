@@ -295,3 +295,19 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
 .track-options span{display:block;pointer-events:none;border:var(--line);padding:14px 6px;text-align:center;font-weight:800;background:var(--white)}
 .track-options input:checked+span{background:var(--lime);color:var(--on);box-shadow:4px 4px 0 var(--shadow)}
 .track-options input:focus-visible+span{outline:3px solid var(--blue);outline-offset:3px}
+
+/* Giant ByteStorm title: gets its own full-width row */
+.topbar{flex-wrap:wrap}
+.topbar .brand{flex:0 0 100%;text-align:center;white-space:nowrap;font-size:18vw;line-height:1.1}
+.topbar .brand sup{font-size:max(11px,1.4vw);vertical-align:top;margin-top:2vw;letter-spacing:0;line-height:1.4}
+
+/* Storm sticker title, using the site's own colors and hard shadows */
+.topbar .brand{font-size:clamp(48px,10vw,144px);line-height:1;padding:.14em 0 .1em}
+.brand .byte,.brand .storm{display:inline-block}
+.brand .byte{text-shadow:.035em .035em 0 var(--blue)}
+.brand .storm{background:var(--orange);color:var(--on);border:max(3px,.028em) solid var(--ink);box-shadow:.05em .05em 0 var(--ink);padding:0 .08em .06em;transform:rotate(-3deg)}
+.brand .bolt{width:.48em;height:.8em;vertical-align:-.08em;margin:0 -.02em;overflow:visible;fill:var(--lime);stroke:var(--ink);stroke-width:4;stroke-linejoin:round;filter:drop-shadow(.03em .03em 0 var(--ink));animation:strike 3.5s infinite}
+.brand .storm{animation:jolt 3.5s infinite}
+.brand:hover .bolt,.brand:hover .storm{animation-duration:.8s}
+@keyframes strike{0%,78%,100%{transform:none}80%{transform:translateY(-.14em) scale(1.15)}83%{transform:translateY(.05em)}86%{opacity:.25}89%{opacity:1;transform:none}}
+@keyframes jolt{0%,82%,94%,100%{transform:rotate(-3deg)}84%{transform:translate(.03em,.02em) rotate(1deg)}87%{transform:translate(-.02em,0) rotate(-6deg)}90%{transform:translate(.01em,0) rotate(-1deg)}}
