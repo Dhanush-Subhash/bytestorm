@@ -62,9 +62,7 @@ function loginView() {
 function renderTimeline(items) {
   const target = document.getElementById('eventTimeline');
   if (!target) return;
-  if (!items?.length) { target.classList.remove('flow-fits'); target.style.removeProperty('--flow-count'); target.innerHTML = '<p class="event-loading">The event flow is being prepared.</p>'; return; }
-  target.style.setProperty('--flow-count', Math.min(items.length, 4));
-  target.classList.toggle('flow-fits', items.length <= 4);
+  if (!items?.length) { target.innerHTML = '<p class="event-loading">The event flow is being prepared.</p>'; return; }
   target.innerHTML = items.map((item, index) => `<article class="flow-step"><span class="flow-index">${String(index + 1).padStart(2, '0')}</span><div class="flow-card"><span class="flow-time">${esc(item.time || 'Time TBA')}</span><h3>${esc(item.title)}</h3><p>${esc(item.detail || '')}</p></div></article>`).join('');
 }
 async function refreshEventTimeline() {
@@ -81,7 +79,7 @@ function renderCoordinators(people) {
   });
 }
 function adminCoordinatorRow(person) {
-  return `<li data-id="${esc(person.id)}"><span>${esc(person.name)}</span><button class="button hot team-delete-button" type="button" data-delete-coordinator>Delete</button></li>`;
+  return `<li data-id="${esc(person.id)}"><span class="coordinator-name">${esc(person.name)}</span><div class="coordinator-row-actions"><button class="button" type="button" data-edit-coordinator>Edit</button><button class="button hot team-delete-button" type="button" data-delete-coordinator>Delete</button></div></li>`;
 }
 function adminCoordinatorEditor(people) {
   if (!people) return '<p class="admin-note">To manage coordinators, run supabase/coordinators.sql in Supabase, then refresh.</p>';
@@ -102,6 +100,21 @@ function bindCoordinatorEditor() {
     finally { button.disabled = false; }
   }));
   document.querySelectorAll('.coordinator-admin').forEach(list => list.addEventListener('click', async event => {
+    const edit = event.target.closest('[data-edit-coordinator]');
+    if (edit) {
+      const row = edit.closest('li');
+      const name = row.querySelector('.coordinator-name').textContent;
+      row.innerHTML = `<form class="coordinator-edit-form" data-original="${esc(name)}"><input class="admin-search" name="person" maxlength="60" required aria-label="Edit coordinator name" value="${esc(name)}"><button class="button" type="submit">Save</button><button class="button" type="button" data-cancel-edit>Cancel</button></form>`;
+      row.querySelector('input').focus();
+      return;
+    }
+    const cancel = event.target.closest('[data-cancel-edit]');
+    if (cancel) {
+      const row = cancel.closest('li');
+      const person = { id: row.dataset.id, name: cancel.closest('form').dataset.original };
+      row.outerHTML = adminCoordinatorRow(person);
+      return;
+    }
     const button = event.target.closest('[data-delete-coordinator]');
     if (!button) return;
     const row = button.closest('li');
@@ -109,6 +122,18 @@ function bindCoordinatorEditor() {
     button.disabled = true;
     try { await api('deleteCoordinator', { id: row.dataset.id }, token()); row.remove(); notify('Coordinator deleted.'); }
     catch (error) { notify(error.message); button.disabled = false; }
+  }));
+  document.querySelectorAll('.coordinator-admin').forEach(list => list.addEventListener('submit', async event => {
+    const form = event.target.closest('.coordinator-edit-form');
+    if (!form) return;
+    event.preventDefault();
+    const row = form.closest('li'), button = form.querySelector('[type=submit]');
+    button.disabled = true;
+    try {
+      const result = await api('updateCoordinator', { id: row.dataset.id, name: form.elements.person.value }, token());
+      row.outerHTML = adminCoordinatorRow(result.coordinator);
+      notify('Coordinator name updated.');
+    } catch (error) { notify(error.message); button.disabled = false; }
   }));
 }
 function renderHallOfFame(data, failed = false) {

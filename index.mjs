@@ -296,6 +296,15 @@ export default {
         return json(200, { coordinator: rows[0] });
       }
 
+      if (action === 'updateCoordinator') {
+        if (session?.type !== 'admin') return json(401, { error: 'Admin sign-in required.' });
+        const id = String(input.id || ''), name = cleanName(input.name);
+        if (!id || !name || name.length > 60) return json(400, { error: 'Enter a name of up to 60 characters.' });
+        const rows = await db(`coordinators?id=eq.${encodeURIComponent(id)}&select=id,kind,name`, { method: 'PATCH', headers: { prefer: 'return=representation' }, body: JSON.stringify({ name }) });
+        if (!rows.length) return json(404, { error: 'Coordinator not found.' });
+        return json(200, { coordinator: rows[0] });
+      }
+
       if (action === 'deleteCoordinator') {
         if (session?.type !== 'admin') return json(401, { error: 'Admin sign-in required.' });
         await db(`coordinators?id=eq.${encodeURIComponent(input.id)}`, { method: 'DELETE' });

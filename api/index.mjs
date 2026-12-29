@@ -86,6 +86,10 @@ async function getCompetitionTimer(allowUnavailable = false) {
   }
 }
 
+async function getCoordinators() {
+  try { return await db('coordinators?select=id,kind,name&order=created_at.asc'); } catch { return null; }
+}
+
 export default {
   async fetch(request) {
     if (request.method !== 'POST') return json(405, { error: 'Use POST.' });
@@ -162,7 +166,7 @@ export default {
           return { id: team.id, name: team.name, domain: team.domain, tasks: team.tasks || [false,false,false], progress: Math.round(tasksDone / 3 * 100), teamTimerMs: complete && frozen != null ? frozen : timer.elapsedMs, members: roster.map(member => member.name), captain: roster.find(member => member.role === 'Leader')?.name || '', awardRank: team.award_rank || null };
         });
         const winners = timer.isFinished ? publicTeams.filter(team => team.awardRank).map(team => ({ id: team.id, name: team.name, domain: team.domain, awardRank: team.awardRank })) : [];
-        return json(200, { teams: publicTeams, winners, finished: !!timer.isFinished, memberCount: members.length, timeline: settings[0]?.items || [] });
+        return json(200, { teams: publicTeams, winners, finished: !!timer.isFinished, memberCount: members.length, timeline: settings[0]?.items || [], coordinators: await getCoordinators() });
       }
 
       if (action === 'saveDomain') {
@@ -280,7 +284,30 @@ export default {
         const members = teams.length ? await db(`members?team_id=in.(${teams.map(team => team.id).join(',')})&select=*&order=joined_at.asc`) : [];
         const settings = await db('event_timeline?id=eq.1&select=items');
         const timer = await getCompetitionTimer(true);
-        return json(200, { teams: teams.map(team => teamShape(team, members.filter(member => member.team_id === team.id), timer.elapsedMs, timer.isRunning)), timeline: settings[0]?.items || [], timer });
+        return json(200, { teams: teams.map(team => teamShape(team, members.filter(member => member.team_id === team.id), timer.elapsedMs, timer.isRunning)), timeline: settings[0]?.items || [], timer, coordinators: await getCoordinators() });
+      }
+
+      if (action === 'addCoordinator') {
+        if (session?.type !== 'admin') return json(401, { error: 'Admin sign-in required.' });
+        const kind = String(input.kind || ''), name = cleanName(input.name);
+        if (!['faculty', 'student'].includes(kind) || !name || name.length > 60) return json(400, { error: 'Enter a name of up to 60 characters.' });
+        const rows = await db('coordinators?select=id,kind,name', { method: 'POST', headers: { prefer: 'return=representation' }, body: JSON.stringify({ kind, name }) });
+        return json(200, { coordinator: rows[0] });
+      }
+
+      if (action === 'updateCoordinator') {
+        if (session?.type !== 'admin') return json(401, { error: 'Admin sign-in required.' });
+        const id = String(input.id || ''), name = cleanName(input.name);
+        if (!id || !name || name.length > 60) return json(400, { error: 'Enter a name of up to 60 characters.' });
+        const rows = await db(`coordinators?id=eq.${encodeURIComponent(id)}&select=id,kind,name`, { method: 'PATCH', headers: { prefer: 'return=representation' }, body: JSON.stringify({ name }) });
+        if (!rows.length) return json(404, { error: 'Coordinator not found.' });
+        return json(200, { coordinator: rows[0] });
+      }
+
+      if (action === 'deleteCoordinator') {
+        if (session?.type !== 'admin') return json(401, { error: 'Admin sign-in required.' });
+        await db(`coordinators?id=eq.${encodeURIComponent(input.id)}`, { method: 'DELETE' });
+        return json(200, { ok: true });
       }
 
       return json(400, { error: 'Unknown action.' });
