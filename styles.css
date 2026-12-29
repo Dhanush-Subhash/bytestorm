@@ -11,7 +11,6 @@ h1,h2,h3,.brand{font-weight:800;letter-spacing:-.03em;line-height:1;overflow-wra
 .topbar{border-bottom:var(--line);background:var(--paper)}
 .brand{position:relative;font-size:clamp(44px,8vw,88px)}.brand sup{font:700 11px var(--mono);background:var(--orange);border:2px solid var(--ink);padding:1px 5px;margin-left:4px;display:inline-block;transform:rotate(8deg)}
 .logo-flight{position:absolute;z-index:1;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.flight-trail{fill:var(--orange)}
 .flight-plane{fill:var(--blue);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
 @media(prefers-reduced-motion:reduce){.logo-flight{display:none}}
 .top-note,.kicker,.label{font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.08em}
@@ -233,9 +232,10 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
 .event-section-head h2{font-size:clamp(38px,5vw,62px)}
 .event-section-head .kicker{margin-bottom:10px}
 .event-section-head .sub{max-width:300px;margin:0}
-.event-flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));align-items:stretch;gap:28px;padding:5px 8px 18px}
+.event-flow{display:flex;align-items:stretch;gap:28px;overflow-x:auto;padding:5px 8px 18px;scroll-snap-type:x mandatory;scrollbar-color:var(--blue) transparent;scrollbar-width:thin}
 .event-loading{padding:18px 0;color:var(--muted)}
-.flow-step{position:relative;min-width:0}
+.flow-step{position:relative;flex:0 0 clamp(250px,28vw,310px);scroll-snap-align:start}
+.flow-step:not(:last-child)::after{position:absolute;z-index:1;top:40px;right:-24px;content:'→';font:700 23px var(--mono);color:var(--blue)}
 .flow-index{display:grid;place-items:center;width:34px;height:34px;border:2px solid var(--ink);border-radius:50%;background:var(--lime);color:#141210;font:700 11px var(--mono);margin:0 0 10px 12px}
 .flow-card{height:calc(100% - 44px);min-height:142px;padding:16px;background:var(--white);border:var(--line);box-shadow:5px 5px 0 var(--shadow)}
 .flow-time{font:700 10px var(--mono);text-transform:uppercase;color:var(--blue)}
@@ -273,7 +273,8 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
 
 @media(max-width:700px){
   .event-timeline-section{margin-top:50px}
-  .event-flow{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:20px}
+  .event-flow{gap:24px}
+  .flow-step{flex-basis:min(78vw,320px)}
   .flow-card{height:calc(100% - 44px);min-height:142px}
   .arena-rosters{grid-template-columns:1fr}
   .timeline-edit-row{grid-template-columns:1fr}

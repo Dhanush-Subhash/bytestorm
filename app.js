@@ -45,7 +45,7 @@ function loginView() {
   </section>
   <section class="event-timeline-section" aria-labelledby="eventTimelineTitle">
     <header class="event-section-head"><div><p class="kicker">The day, in motion</p><h2 id="eventTimelineTitle">Event timeline</h2></div><p class="sub">A quick map of what the teams will move through.</p></header>
-    <div class="event-flow" id="eventTimeline" aria-live="polite"><p class="event-loading">Loading the event flow…</p></div>
+    <div class="event-flow" id="eventTimeline" role="region" aria-label="Scrollable event timeline" tabindex="0" aria-live="polite"><p class="event-loading">Loading the event flow…</p></div>
   </section>`;
   app.insertAdjacentHTML('beforeend', `<section class="winner-show" id="winnerShow" hidden><canvas id="winnerFireworks" aria-hidden="true"></canvas><div class="winner-show-copy"><p class="kicker">ByteStorm 2027 · final results</p><h2>And the winners are…</h2><div id="winnerShowNames"></div></div></section><section class="hall-of-fame-section" aria-labelledby="hallTitle"><header class="event-section-head"><div><p class="kicker">ByteStorm 2027</p><h2 id="hallTitle">Hall of Fame</h2></div><p class="sub">Hardware and Software champions, plus their runners-up.</p></header><div class="hall-of-fame-grid" id="hallOfFame"><p class="event-loading">Results will appear here when published.</p></div></section>`);
   document.querySelectorAll('[data-tab]').forEach(tab => tab.addEventListener('click', () => showAuthForm(tab.dataset.tab)));
