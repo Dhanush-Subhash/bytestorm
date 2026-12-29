@@ -21,8 +21,8 @@ In your Vercel project, open **Settings → Environment Variables** and add thes
 | `SUPABASE_URL` | `https://avvetvwleuomfgxdgckn.supabase.co` |
 | `SUPABASE_SECRET_KEY` | A newly created Supabase secret key. Never put this in source code or chat. |
 | `APP_SESSION_SECRET` | A random value generated with `openssl rand -base64 48` |
-| `ADMIN_USERNAME` | `holaAmigo` |
-| `ADMIN_PASSWORD` | `duster6606` |
+| `ADMIN_USERNAME` | A username of your choice. Set it only in Vercel. |
+| `ADMIN_PASSWORD` | A long, new password. Set it only in Vercel. |
 
 The admin values are checked by `api/index.mjs`; they are not included in the HTML. Redeploy after adding or changing environment variables.
 
