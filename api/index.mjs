@@ -112,7 +112,13 @@ export default {
         }
         const created = await db('teams?select=*', { method: 'POST', headers: { prefer: 'return=representation' }, body: JSON.stringify({ name, code, domain }) });
         const team = created[0];
-        const inserted = await db('members?select=*', { method: 'POST', headers: { prefer: 'return=representation' }, body: JSON.stringify({ team_id: team.id, name: memberName, email, role: 'Leader' }) });
+        let inserted;
+        try {
+          inserted = await db('members?select=*', { method: 'POST', headers: { prefer: 'return=representation' }, body: JSON.stringify({ team_id: team.id, name: memberName, email, role: 'Leader' }) });
+        } catch (error) {
+          await db(`teams?id=eq.${team.id}`, { method: 'DELETE' });
+          throw error;
+        }
         const timer = await getCompetitionTimer(true);
         return json(200, { team: teamShape(team, inserted, timer.elapsedMs, timer.isRunning), memberId: inserted[0].id, token: sign({ type: 'team', teamId: team.id, memberId: inserted[0].id }) });
       }
@@ -163,10 +169,10 @@ export default {
         if (session?.type !== 'team' || !['Hardware', 'Software'].includes(String(input.domain || ''))) return json(400, { error: 'Choose Hardware or Software for your team domain.' });
         const members = await db(`members?id=eq.${encodeURIComponent(session.memberId)}&team_id=eq.${encodeURIComponent(session.teamId)}&select=role`);
         if (!members.length || members[0].role !== 'Leader') return json(403, { error: 'Only the team captain can change the domain.' });
+        if ((await getCompetitionTimer(true)).isFinished) return json(409, { error: 'Results are published, so the domain is locked.' });
         const teamRows = await db(`teams?id=eq.${encodeURIComponent(session.teamId)}&select=domain`);
         const changed = teamRows[0]?.domain !== input.domain;
         await db(`teams?id=eq.${encodeURIComponent(session.teamId)}`, { method: 'PATCH', body: JSON.stringify({ domain: input.domain, ...(changed ? { award_rank: null } : {}) }) });
-        if (changed) await db('competition_control?id=eq.1', { method: 'PATCH', body: JSON.stringify({ is_finished: false, updated_at: new Date().toISOString() }) });
         return json(200, { ok: true });
       }
 

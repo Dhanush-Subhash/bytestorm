@@ -9,7 +9,7 @@ a{color:inherit;text-decoration:none}button,input,select{font:inherit;color:inhe
 h1,h2,h3,.brand{font-weight:800;letter-spacing:-.03em;line-height:1;overflow-wrap:anywhere}
 .topbar,footer{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 4vw}
 .topbar{border-bottom:var(--line);background:var(--paper)}
-.brand{font-size:30px}.brand sup{font:700 11px var(--mono);background:var(--orange);border:2px solid var(--ink);padding:1px 5px;margin-left:4px;display:inline-block;transform:rotate(8deg)}
+.brand{font-size:clamp(44px,8vw,88px)}.brand sup{font:700 11px var(--mono);background:var(--orange);border:2px solid var(--ink);padding:1px 5px;margin-left:4px;display:inline-block;transform:rotate(8deg)}
 .top-note,.kicker,.label{font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.08em}
 .pill{border:2px solid var(--ink);border-radius:99px;padding:6px 14px;background:var(--white);font-weight:800;font-size:13px}.pill:hover{background:var(--lime)}
 .ticker{overflow:hidden;background:var(--blue);color:var(--white);border-bottom:var(--line);white-space:nowrap}
@@ -219,7 +219,7 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
 .hall-award.runner_up strong{color:var(--blue)}
 @media(max-width:920px){.team-list{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.tasks{grid-template-columns:1fr}.task{min-height:0}}
-@media(max-width:560px){.brand{font-size:23px}.topbar{gap:8px;padding:12px 14px}.top-actions{gap:6px}.pill{padding:5px 9px;font-size:11px}}
+@media(max-width:560px){.brand{font-size:38px}.topbar{flex-wrap:wrap}.topbar{gap:8px;padding:12px 14px}.top-actions{gap:6px}.pill{padding:5px 9px;font-size:11px}}
 @media(max-width:560px){.admin-access{right:14px;bottom:14px}}
 .ticker{color:#fff}
 
@@ -285,3 +285,13 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
   .team-award-form{grid-template-columns:1fr}
   .hall-of-fame-grid{grid-template-columns:1fr}
 }
+
+/* Software / hardware question on the create-team form */
+.track{border:0;margin:0 0 14px;padding:0;min-width:0}
+.track legend{padding:0;margin-bottom:8px;font-weight:800;font-size:17px;line-height:1.25}
+.track-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.track-options label{position:relative;cursor:pointer}
+.track-options input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.track-options span{display:block;pointer-events:none;border:var(--line);padding:14px 6px;text-align:center;font-weight:800;background:var(--white)}
+.track-options input:checked+span{background:var(--lime);color:var(--on);box-shadow:4px 4px 0 var(--shadow)}
+.track-options input:focus-visible+span{outline:3px solid var(--blue);outline-offset:3px}
