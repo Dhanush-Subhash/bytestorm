@@ -240,9 +240,9 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
 .prize-heading h2{font-size:clamp(42px,6vw,72px);letter-spacing:-.06em}
 .prize-heading .sub{max-width:330px;margin:0}
 .prize-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.prize-card{min-height:170px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:18px;background:var(--white);border:var(--line);box-shadow:6px 6px 0 var(--shadow)}
-.prize-card.prize-winner{background:var(--lime)}
-.prize-card.prize-concept{background:var(--pink)}
+.prize-card{min-height:170px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:18px;background:var(--white);color:var(--ink);border:3px solid var(--orange);box-shadow:6px 6px 0 var(--orange)}
+.prize-card.prize-winner{background:var(--lime);color:#141210;border-color:#141210}
+.prize-card.prize-concept{background:var(--pink);color:#141210;border-color:#141210}
 .prize-label,.prize-domain{font:700 10px var(--mono);text-transform:uppercase;letter-spacing:.06em}
 .prize-card strong{font-size:clamp(32px,4vw,48px);letter-spacing:-.05em}
 .prize-note{margin-top:16px;padding:12px 14px;background:var(--paper);border:2px dashed var(--ink);font-size:13px;font-weight:700}

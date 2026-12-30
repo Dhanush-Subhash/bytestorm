@@ -38,7 +38,6 @@ function loginView() {
     <div class="hero-copy">
       <p class="kicker">2027 edition</p>
       <h1>Think<br>together.<br><mark>Build</mark> forward.</h1>
-      <p class="lede">Your team’s home for the ByteStorm MATLAB &amp; Simulink AI Engineering Hackathon. Create a team, invite your teammates with a code, and keep your project moving.</p>
     </div>
     <figure class="plot"><canvas id="surface" role="button" tabindex="0" aria-label="Open live event team view. Drag to rotate the surface."></canvas><figcaption>&gt;&gt; event.live <span>click for teams · drag to spin</span></figcaption></figure>
     <section class="card auth-card"><h2>Get in here.</h2><p class="sub">Sign in with your team code, start a team, or join one.</p><div class="tab-row"><button class="tab active" data-tab="login">Team login</button><button class="tab" data-tab="create">Create team</button><button class="tab" data-tab="join">Join team</button></div><div id="formSlot"></div></section>
