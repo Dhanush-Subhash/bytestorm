@@ -305,6 +305,7 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
   .status-feedback{grid-column:auto}
   .team-award-form{grid-template-columns:1fr}
   .hall-of-fame-grid{grid-template-columns:1fr}
+  .coordinator-domain-grid{grid-template-columns:1fr}
 }
 @media(max-width:420px){.prize-grid{grid-template-columns:1fr}.prize-card{min-height:135px}}
 
@@ -336,9 +337,16 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
 
 /* Coordinators */
 .coordinator-section{margin:44px 0 18px;padding-top:30px;border-top:var(--line)}
+.coordinator-domain-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.admin-coordinator-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.coordinator-domain{min-width:0}
+.coordinator-domain h3{font-size:25px;margin:0 0 12px}
+.coordinator-domain h4{font-size:14px;text-transform:uppercase;letter-spacing:.08em;margin:18px 0 0}
 .coordinator-list{list-style:none;padding:0;margin:22px 0 0;display:flex;flex-wrap:wrap;gap:14px}
 .coordinator-list li{border:var(--line);background:var(--white);box-shadow:5px 5px 0 var(--ink);padding:12px 20px;font-weight:800;font-size:19px;overflow-wrap:anywhere}
 .coordinator-admin{list-style:none;padding:0;margin:8px 0}.coordinator-admin li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--ink)}
 .coordinator-row-actions{display:flex;gap:7px;flex-shrink:0}.coordinator-row-actions .button,.coordinator-edit-form .button{padding:6px 10px}
 .coordinator-edit-form{display:flex;align-items:center;gap:8px;width:100%}.coordinator-edit-form .admin-search{min-width:0;flex:1}
+.coordinator-edit-form select.admin-search{flex:0 1 110px}
 .coordinator-form{display:flex;gap:10px;margin-bottom:20px}.coordinator-form input{height:42px;border:var(--line);background:var(--white);padding:0 12px;flex:1}
+@media(max-width:680px){.coordinator-domain-grid,.admin-coordinator-grid{grid-template-columns:1fr}.coordinator-edit-form{flex-wrap:wrap}.coordinator-edit-form .admin-search{flex:1 1 100%}}

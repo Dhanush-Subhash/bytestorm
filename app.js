@@ -62,7 +62,7 @@ function loginView() {
   const surface = document.getElementById('surface');
   surface?.addEventListener('surfaceactivate', openArena);
   surface?.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openArena(); } });
-  app.insertAdjacentHTML('beforeend', coordinatorKinds.map(([kind, title]) => `<section class="coordinator-section" aria-labelledby="${kind}Title"><header class="event-section-head"><h2 id="${kind}Title">${title}</h2></header><ul class="coordinator-list" id="${kind}List"><li class="event-loading">Loading names…</li></ul></section>`).join(''));
+  app.insertAdjacentHTML('beforeend', `<section class="coordinator-section" aria-labelledby="coordinatorTitle"><header class="event-section-head"><h2 id="coordinatorTitle">Coordinators</h2></header><div class="coordinator-domain-grid">${['Hardware','Software'].map(domain => `<article class="coordinator-domain"><h3>${domain}</h3>${coordinatorKinds.map(([kind,title]) => `<h4>${title}</h4><ul class="coordinator-list" id="${domain.toLowerCase()}-${kind}List"><li class="event-loading">Loading names…</li></ul>`).join('')}</article>`).join('')}</div></section>`);
   refreshEventTimeline();
   clearInterval(homeLiveInterval);
   homeLiveInterval=setInterval(refreshEventTimeline,15000);
@@ -80,19 +80,19 @@ async function refreshEventTimeline() {
 }
 const coordinatorKinds = [['faculty', 'Faculty coordinators'], ['student', 'Student coordinators']];
 function renderCoordinators(people) {
-  coordinatorKinds.forEach(([kind]) => {
-    const target = document.getElementById(`${kind}List`);
+  ['Hardware','Software'].forEach(domain => coordinatorKinds.forEach(([kind]) => {
+    const target = document.getElementById(`${domain.toLowerCase()}-${kind}List`);
     if (!target) return;
-    const names = (people || []).filter(person => person.kind === kind);
+    const names = (people || []).filter(person => person.kind === kind && person.domain === domain);
     target.innerHTML = names.length ? names.map(person => `<li>${esc(person.name)}</li>`).join('') : '<li class="event-loading">Names will be announced soon.</li>';
-  });
+  }));
 }
 function adminCoordinatorRow(person) {
-  return `<li data-id="${esc(person.id)}"><span class="coordinator-name">${esc(person.name)}</span><div class="coordinator-row-actions"><button class="button" type="button" data-edit-coordinator>Edit</button><button class="button hot team-delete-button" type="button" data-delete-coordinator>Delete</button></div></li>`;
+  return `<li data-id="${esc(person.id)}" data-domain="${esc(person.domain)}" data-kind="${esc(person.kind)}"><span class="coordinator-name">${esc(person.name)}</span><div class="coordinator-row-actions"><button class="button" type="button" data-edit-coordinator>Edit</button><button class="button hot team-delete-button" type="button" data-delete-coordinator>Delete</button></div></li>`;
 }
 function adminCoordinatorEditor(people) {
   if (!people) return '<p class="admin-note">To manage coordinators, run supabase/coordinators.sql in Supabase, then refresh.</p>';
-  return `<section class="card"><h2>Coordinators</h2>${coordinatorKinds.map(([kind, title]) => `<h3>${title}</h3><ul class="coordinator-admin">${people.filter(person => person.kind === kind).map(adminCoordinatorRow).join('')}</ul><form class="coordinator-form" data-kind="${kind}"><input class="admin-search" name="person" maxlength="60" required placeholder="Name" aria-label="${title}: new name"><button class="button" type="submit">Add</button></form>`).join('')}</section>`;
+  return `<section class="card"><h2>Coordinators by domain</h2><div class="admin-coordinator-grid">${['Hardware','Software'].map(domain => `<section><h3>${domain}</h3>${coordinatorKinds.map(([kind, title]) => `<h4>${title}</h4><ul class="coordinator-admin">${people.filter(person => person.kind === kind && person.domain === domain).map(adminCoordinatorRow).join('')}</ul><form class="coordinator-form" data-domain="${domain}" data-kind="${kind}"><input class="admin-search" name="person" maxlength="60" required placeholder="Name" aria-label="${domain} ${title}: new name"><button class="button" type="submit">Add</button></form>`).join('')}</section>`).join('')}</div></section>`;
 }
 function bindCoordinatorEditor() {
   const token = () => sessionStorage.getItem('matrix27.admin');
@@ -101,7 +101,7 @@ function bindCoordinatorEditor() {
     const button = form.querySelector('button');
     button.disabled = true;
     try {
-      const result = await api('addCoordinator', { kind: form.dataset.kind, name: form.elements.person.value }, token());
+      const result = await api('addCoordinator', { kind: form.dataset.kind, domain: form.dataset.domain, name: form.elements.person.value }, token());
       form.previousElementSibling.insertAdjacentHTML('beforeend', adminCoordinatorRow(result.coordinator));
       form.reset();
       notify('Coordinator added.');
@@ -113,14 +113,14 @@ function bindCoordinatorEditor() {
     if (edit) {
       const row = edit.closest('li');
       const name = row.querySelector('.coordinator-name').textContent;
-      row.innerHTML = `<form class="coordinator-edit-form" data-original="${esc(name)}"><input class="admin-search" name="person" maxlength="60" required aria-label="Edit coordinator name" value="${esc(name)}"><button class="button" type="submit">Save</button><button class="button" type="button" data-cancel-edit>Cancel</button></form>`;
+      row.innerHTML = `<form class="coordinator-edit-form" data-original="${esc(name)}"><input class="admin-search" name="person" maxlength="60" required aria-label="Edit coordinator name" value="${esc(name)}"><select class="admin-search" name="kind" aria-label="Coordinator type"><option value="faculty" ${row.dataset.kind==='faculty'?'selected':''}>Faculty</option><option value="student" ${row.dataset.kind==='student'?'selected':''}>Student</option></select><select class="admin-search" name="domain" aria-label="Coordinator domain"><option ${row.dataset.domain==='Hardware'?'selected':''}>Hardware</option><option ${row.dataset.domain==='Software'?'selected':''}>Software</option></select><button class="button" type="submit">Save</button><button class="button" type="button" data-cancel-edit>Cancel</button></form>`;
       row.querySelector('input').focus();
       return;
     }
     const cancel = event.target.closest('[data-cancel-edit]');
     if (cancel) {
       const row = cancel.closest('li');
-      const person = { id: row.dataset.id, name: cancel.closest('form').dataset.original };
+      const person = { id: row.dataset.id, name: cancel.closest('form').dataset.original, domain: row.dataset.domain, kind: row.dataset.kind };
       row.outerHTML = adminCoordinatorRow(person);
       return;
     }
@@ -139,16 +139,15 @@ function bindCoordinatorEditor() {
     const row = form.closest('li'), button = form.querySelector('[type=submit]');
     button.disabled = true;
     try {
-      const result = await api('updateCoordinator', { id: row.dataset.id, name: form.elements.person.value }, token());
-      row.outerHTML = adminCoordinatorRow(result.coordinator);
-      notify('Coordinator name updated.');
+      await api('updateCoordinator', { id: row.dataset.id, name: form.elements.person.value, domain: form.elements.domain.value, kind: form.elements.kind.value }, token());
+      notify('Coordinator updated.');
+      await adminDashboard();
     } catch (error) { notify(error.message); button.disabled = false; }
   }));
 }
 function renderHallOfFame(data, failed = false) {
   const target=document.getElementById('hallOfFame');if(!target)return;
   if(failed){target.innerHTML='<p class="event-loading hall-status">Could not load the results right now. They will retry automatically.</p>';return;}
-  if(!data.finished){target.innerHTML='<p class="event-loading">The Hall of Fame will be revealed when the competition ends.</p>';return;}
   const ranks=[['winner','Winner'],['runner_up','Runner-up']];
   target.innerHTML=['Hardware','Software'].map(domain=>`<article class="hall-domain"><header><span class="label">Domain</span><h3>${domain}</h3></header>${ranks.map(([rank,label])=>{const team=data.winners?.find(item=>item.domain===domain&&item.awardRank===rank);return `<div class="hall-award ${rank}"><span>${label}</span><strong>${team?esc(team.name):'To be announced'}</strong></div>`;}).join('')}</article>`).join('');
 }

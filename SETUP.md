@@ -12,6 +12,8 @@ Run `supabase/team_stopwatch_awards_2027.sql` after that to add each team’s sy
 
 The login-page Colosseum shows live team progress bars. A team stopwatch follows the admin stopwatch, pauses at 100%, and resumes from the admin stopwatch value if progress is unchecked. For existing databases, run both migration files above in Supabase SQL Editor and redeploy the Vercel project.
 
+The public Hall of Fame updates from saved winner and runner-up placements as soon as the login page refreshes its event data. Use **Publish winners & finish** to pause the competition and show the winner fireworks. Coordinator records are split into Hardware and Software, each with faculty and student groups. Existing coordinator tables should run `supabase/coordinator_domains_2027.sql` once; existing records are initially placed under Hardware and can be moved from the admin editor.
+
 ## Vercel settings
 
 In your Vercel project, open **Settings → Environment Variables** and add these for Production:

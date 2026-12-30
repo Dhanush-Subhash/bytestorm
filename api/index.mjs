@@ -87,7 +87,7 @@ async function getCompetitionTimer(allowUnavailable = false) {
 }
 
 async function getCoordinators() {
-  try { return await db('coordinators?select=id,kind,name&order=created_at.asc'); } catch { return null; }
+  try { return await db('coordinators?select=id,kind,domain,name&order=created_at.asc'); } catch { return null; }
 }
 
 export default {
@@ -165,7 +165,7 @@ export default {
           const frozen = team.team_timer_frozen_ms == null ? null : Number(team.team_timer_frozen_ms);
           return { id: team.id, name: team.name, domain: team.domain, tasks: team.tasks || [false,false,false], progress: Math.round(tasksDone / 3 * 100), teamTimerMs: complete && frozen != null ? frozen : timer.elapsedMs, members: roster.map(member => member.name), captain: roster.find(member => member.role === 'Leader')?.name || '', awardRank: team.award_rank || null };
         });
-        const winners = timer.isFinished ? publicTeams.filter(team => team.awardRank).map(team => ({ id: team.id, name: team.name, domain: team.domain, awardRank: team.awardRank })) : [];
+        const winners = publicTeams.filter(team => team.awardRank).map(team => ({ id: team.id, name: team.name, domain: team.domain, awardRank: team.awardRank }));
         return json(200, { teams: publicTeams, winners, finished: !!timer.isFinished, memberCount: members.length, timeline: settings[0]?.items || [], coordinators: await getCoordinators() });
       }
 
@@ -289,17 +289,17 @@ export default {
 
       if (action === 'addCoordinator') {
         if (session?.type !== 'admin') return json(401, { error: 'Admin sign-in required.' });
-        const kind = String(input.kind || ''), name = cleanName(input.name);
-        if (!['faculty', 'student'].includes(kind) || !name || name.length > 60) return json(400, { error: 'Enter a name of up to 60 characters.' });
-        const rows = await db('coordinators?select=id,kind,name', { method: 'POST', headers: { prefer: 'return=representation' }, body: JSON.stringify({ kind, name }) });
+        const kind = String(input.kind || ''), domain = String(input.domain || ''), name = cleanName(input.name);
+        if (!['faculty', 'student'].includes(kind) || !['Hardware', 'Software'].includes(domain) || !name || name.length > 60) return json(400, { error: 'Choose a domain and enter a name of up to 60 characters.' });
+        const rows = await db('coordinators?select=id,kind,domain,name', { method: 'POST', headers: { prefer: 'return=representation' }, body: JSON.stringify({ kind, domain, name }) });
         return json(200, { coordinator: rows[0] });
       }
 
       if (action === 'updateCoordinator') {
         if (session?.type !== 'admin') return json(401, { error: 'Admin sign-in required.' });
-        const id = String(input.id || ''), name = cleanName(input.name);
-        if (!id || !name || name.length > 60) return json(400, { error: 'Enter a name of up to 60 characters.' });
-        const rows = await db(`coordinators?id=eq.${encodeURIComponent(id)}&select=id,kind,name`, { method: 'PATCH', headers: { prefer: 'return=representation' }, body: JSON.stringify({ name }) });
+        const id = String(input.id || ''), kind = String(input.kind || ''), domain = String(input.domain || ''), name = cleanName(input.name);
+        if (!id || !['faculty', 'student'].includes(kind) || !['Hardware', 'Software'].includes(domain) || !name || name.length > 60) return json(400, { error: 'Choose a domain and type and enter a name of up to 60 characters.' });
+        const rows = await db(`coordinators?id=eq.${encodeURIComponent(id)}&select=id,kind,domain,name`, { method: 'PATCH', headers: { prefer: 'return=representation' }, body: JSON.stringify({ name, kind, domain }) });
         if (!rows.length) return json(404, { error: 'Coordinator not found.' });
         return json(200, { coordinator: rows[0] });
       }
