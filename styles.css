@@ -387,3 +387,17 @@ a,button,input,select,textarea,summary{touch-action:manipulation;-webkit-tap-hig
   .meter-bar i.on{animation:none}
   .arena-backdrop,.passed-backdrop{backdrop-filter:none}
 }
+
+/* ---------- fixes: winners, result colours, coordinator tree ---------- */
+.winner-show-copy .kicker{text-shadow:none}
+#winnerShowNames{gap:18px 32px}
+#winnerShowNames>strong{align-items:center;gap:4px;min-width:0;overflow-wrap:anywhere}
+:root[data-theme=dark] .hall-award.winner strong{color:var(--lime)}
+:root[data-theme=dark] .hall-award.runner_up strong{color:#8fa4ff}
+.coordinator-tree-root,.coordinator-node,.coordinator-list li{border-radius:var(--r-sm);box-shadow:4px 4px 0 var(--shadow)}
+.coordinator-tree-root:after,.coordinator-domain:before,.coordinator-role:before{border-left-width:2px;margin-left:-1px}
+.coordinator-domain-grid:before,.coordinator-role-grid:before{border-top-width:2px}
+.coordinator-role-grid{gap:18px}
+.coordinator-role-grid:before{left:calc(25% - 5.5px);right:calc(25% - 5.5px)}
+.coordinator-role-grid:after{content:"";position:absolute;left:50%;top:-28px;height:29px;margin-left:-1px;border-left:2px solid var(--ink)}
+@media(max-width:680px){.coordinator-role-grid{gap:12px}.coordinator-role-grid:before{left:calc(25% - 4px);right:calc(25% - 4px)}}

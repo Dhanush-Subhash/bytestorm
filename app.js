@@ -158,7 +158,7 @@ function renderHallOfFame(data, failed = false) {
 }
 function showWinnerFireworks(winners=[]) {
   const section=document.getElementById('winnerShow');if(!section||section.dataset.shown)return;section.dataset.shown='true';section.hidden=false;
-  const names=['Hardware','Software'].map(domain=>{const team=winners.find(item=>item.domain===domain&&item.awardRank==='winner');return team?`<strong>${esc(team.name)}</strong><span>${domain} winner</span>`:'';}).filter(Boolean);
+  const names=['Hardware','Software'].map(domain=>{const team=winners.find(item=>item.domain===domain&&item.awardRank==='winner');return team?`<strong>${esc(team.name)}<span>${domain} winner</span></strong>`:'';}).filter(Boolean);
   document.getElementById('winnerShowNames').innerHTML=names.join('');
   const canvas=document.getElementById('winnerFireworks'),ctx=canvas.getContext('2d');if(!ctx)return;
   const dpr=Math.min(window.devicePixelRatio||1,2),width=section.clientWidth,height=section.getBoundingClientRect().height||300;canvas.width=width*dpr;canvas.height=height*dpr;ctx.scale(dpr,dpr);
