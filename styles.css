@@ -358,5 +358,8 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
 .coordinator-row-actions{display:flex;gap:7px;flex-shrink:0}.coordinator-row-actions .button,.coordinator-edit-form .button{padding:6px 10px}
 .coordinator-edit-form{display:flex;align-items:center;gap:8px;width:100%}.coordinator-edit-form .admin-search{min-width:0;flex:1}
 .coordinator-edit-form select.admin-search{flex:0 1 110px}
-.coordinator-form{display:flex;gap:10px;margin-bottom:20px}.coordinator-form input{height:42px;border:var(--line);background:var(--white);padding:0 12px;flex:1}
+.coordinator-admin-domain>h3{margin:0 0 14px}.coordinator-admin-domain>h4{margin:16px 0 4px}
+.coordinator-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;margin:10px 0 22px}
+.coordinator-add-label{display:grid;gap:6px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.coordinator-form input{height:42px;border:var(--line);background:var(--white);padding:0 12px;width:100%;max-width:none;font-size:15px}
 @media(max-width:680px){.coordinator-domain-grid,.admin-coordinator-grid{grid-template-columns:1fr}.coordinator-domain-grid{padding-top:0;gap:40px}.coordinator-domain-grid:before,.coordinator-domain:before{display:none}.coordinator-role-grid{gap:12px}.coordinator-edit-form{flex-wrap:wrap}.coordinator-edit-form .admin-search{flex:1 1 100%}}
