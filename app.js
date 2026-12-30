@@ -16,6 +16,8 @@ async function api(action, data = {}, token = '') {
   if (!response.ok) throw new Error(result.error || 'The request failed.');
   return result;
 }
+// only touch the DOM when content changed, so polling keeps scroll position and does not flicker
+function setHTML(el, html) { if (el._html !== html) { el._html = html; el.innerHTML = html; } }
 function reportError(error) { setError(error.message || 'Something went wrong. Please try again.'); }
 function storeSession(result, remember = true) {
   current = { team: result.team, memberId: result.memberId, token: result.token };
@@ -72,7 +74,7 @@ function renderTimeline(items) {
   const target = document.getElementById('eventTimeline');
   if (!target) return;
   if (!items?.length) { target.innerHTML = '<p class="event-loading">The event flow is being prepared.</p>'; return; }
-  target.innerHTML = items.map((item, index) => `<article class="flow-step"><span class="flow-index">${String(index + 1).padStart(2, '0')}</span><div class="flow-card"><span class="flow-time">${esc(item.time || 'Time TBA')}</span><h3>${esc(item.title)}</h3><p>${esc(item.detail || '')}</p></div></article>`).join('');
+  setHTML(target, items.map((item, index) => `<article class="flow-step"><span class="flow-index">${String(index + 1).padStart(2, '0')}</span><div class="flow-card"><span class="flow-time">${esc(item.time || 'Time TBA')}</span><h3>${esc(item.title)}</h3><p>${esc(item.detail || '')}</p></div></article>`).join(''));
 }
 async function refreshEventTimeline() {
   try { const data = await api('eventSnapshot'); renderTimeline(data.timeline); renderHallOfFame(data); renderCoordinators(data.coordinators); if(data.finished) showWinnerFireworks(data.winners); }
@@ -84,15 +86,15 @@ function renderCoordinators(people) {
     const target = document.getElementById(`${domain.toLowerCase()}-${kind}List`);
     if (!target) return;
     const names = (people || []).filter(person => person.kind === kind && person.domain === domain);
-    target.innerHTML = names.length ? names.map(person => `<li>${esc(person.name)}</li>`).join('') : '<li class="event-loading">Names will be announced soon.</li>';
+    setHTML(target, names.length ? names.map(person => `<li>${esc(person.name)}</li>`).join('') : '<li class="event-loading">Names will be announced soon.</li>');
   }));
 }
 function adminCoordinatorRow(person) {
   return `<li data-id="${esc(person.id)}" data-domain="${esc(person.domain)}" data-kind="${esc(person.kind)}"><span class="coordinator-name">${esc(person.name)}</span><div class="coordinator-row-actions"><button class="button" type="button" data-edit-coordinator>Edit</button><button class="button hot team-delete-button" type="button" data-delete-coordinator>Delete</button></div></li>`;
 }
 function adminCoordinatorEditor(people) {
-  if (!people) return '<p class="admin-note">To manage coordinators, run supabase/coordinators.sql in Supabase, then refresh.</p>';
-  return `<section class="card"><h2>Coordinators by domain</h2><div class="admin-coordinator-grid">${['Hardware','Software'].map(domain => `<section class="coordinator-admin-domain"><h3>${domain}</h3>${coordinatorKinds.map(([kind, title]) => `<h4>${title}</h4><ul class="coordinator-admin">${people.filter(person => person.kind === kind && person.domain === domain).map(adminCoordinatorRow).join('')}</ul><form class="coordinator-form" data-domain="${domain}" data-kind="${kind}"><label class="coordinator-add-label">Add a ${kind} coordinator<input class="admin-search" name="person" maxlength="60" required placeholder="${kind === 'faculty' ? 'Faculty' : 'Student'} coordinator name" aria-label="${domain} ${title}: new name"></label><button class="button" type="submit">Add ${kind}</button></form>`).join('')}</section>`).join('')}</div></section>`;
+  if (!people) return '<p class="admin-note">Coordinator storage is not ready. For a new setup, run <code>supabase/coordinators.sql</code>. If the table already exists, run <code>supabase/coordinator_domains_2027.sql</code> to enable the Hardware and Software lists, then refresh this page.</p>';
+  return `<section class="card"><h2>Coordinators by domain</h2><div class="admin-coordinator-grid">${['Hardware','Software'].map(domain => `<section class="coordinator-admin-domain"><h3>${domain}</h3>${coordinatorKinds.map(([kind, title]) => `<h4>${title}</h4><ul class="coordinator-admin" id="coordinator-${domain.toLowerCase()}-${kind}">${people.filter(person => person.kind === kind && person.domain === domain).map(adminCoordinatorRow).join('')}</ul><form class="coordinator-form" data-domain="${domain}" data-kind="${kind}" data-list="coordinator-${domain.toLowerCase()}-${kind}"><label class="coordinator-add-label">Add a ${kind} coordinator<input class="admin-search" name="person" maxlength="60" required placeholder="${kind === 'faculty' ? 'Faculty' : 'Student'} coordinator name" aria-label="${domain} ${title}: new name"></label><button class="button" type="submit">Add ${kind}</button></form>`).join('')}</section>`).join('')}</div></section>`;
 }
 function bindCoordinatorEditor() {
   const token = () => sessionStorage.getItem('matrix27.admin');
@@ -102,7 +104,10 @@ function bindCoordinatorEditor() {
     button.disabled = true;
     try {
       const result = await api('addCoordinator', { kind: form.dataset.kind, domain: form.dataset.domain, name: form.elements.person.value }, token());
-      form.previousElementSibling.insertAdjacentHTML('beforeend', adminCoordinatorRow(result.coordinator));
+      if (!result.coordinator?.id) throw new Error('The server did not confirm the coordinator was saved. Refresh the list and check before trying again.');
+      const list = document.getElementById(form.dataset.list);
+      if (!list) throw new Error('The coordinator list changed. Refresh the admin page and try again.');
+      list.insertAdjacentHTML('beforeend', adminCoordinatorRow(result.coordinator));
       form.reset();
       notify('Coordinator added.');
     } catch (error) { notify(error.message); }
@@ -180,13 +185,14 @@ async function openArena() {
 async function loadArena() {
   const summary = document.getElementById('arenaSummary'), rosters = document.getElementById('arenaRosters');
   if (!summary || !rosters) return;
-  summary.innerHTML = '<p>Refreshing the event floor…</p>';
+  if (!summary.childElementCount) summary.innerHTML = '<p>Loading the event floor…</p>';
   try {
     const data = await api('eventSnapshot');
     summary.innerHTML = `<strong>${data.teams.length}</strong><span>teams</span><b>·</b><strong>${data.memberCount}</strong><span>students checked in</span>`;
-    rosters.innerHTML = data.teams.length ? data.teams.map((team, index) => `<article class="arena-team"><span class="arena-team-number">${String(index + 1).padStart(2, '0')}</span><div class="arena-team-content"><h3>${esc(team.name)}</h3><div class="arena-progress-head"><span>${esc(team.domain||'Domain not set')}</span><strong>${team.progress}%</strong></div><div class="arena-progress-track"><i style="width:${team.progress}%"></i></div><p class="arena-stage">${esc(raceStages[raceStageIndex(team)])}</p><ul>${team.members.map(name => `<li>${esc(name)}</li>`).join('') || '<li>Waiting for teammates</li>'}</ul></div></article>`).join('') : '<p class="event-loading">No teams have registered yet.</p>';
+    const rosterHTML = data.teams.length ? data.teams.map((team, index) => `<article class="arena-team"><span class="arena-team-number">${String(index + 1).padStart(2, '0')}</span><div class="arena-team-content"><h3>${esc(team.name)}</h3><div class="arena-progress-head"><span>${esc(team.domain||'Domain not set')}</span><strong>${team.progress}%</strong></div><div class="arena-progress-track"><i style="width:${team.progress}%"></i></div><p class="arena-stage">${esc(raceStages[raceStageIndex(team)])}</p><ul>${team.members.map(name => `<li>${esc(name)}</li>`).join('') || '<li>Waiting for teammates</li>'}</ul></div></article>`).join('') : '<p class="event-loading">No teams have registered yet.</p>';
+    setHTML(rosters, rosterHTML);
     const foot=document.querySelector('.arena-foot span');if(foot)foot.textContent=data.finished?'Final results published · fireworks are live':'Team progress updates live · timer follows organiser stopwatch';
-  } catch { summary.innerHTML = '<p>Could not load the live team list. Try refresh.</p>'; rosters.innerHTML = ''; }
+  } catch { summary.innerHTML = '<p>Could not load the live team list. Try refresh.</p>'; rosters.innerHTML = ''; rosters._html = ''; }
 }
 function showAuthForm(mode) {
   document.querySelectorAll('[data-tab]').forEach(tab => tab.classList.toggle('active', tab.dataset.tab === mode));

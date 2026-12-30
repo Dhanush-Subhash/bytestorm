@@ -19,6 +19,8 @@
   function surface(canvas) {
     cancelAnimationFrame(frame);
     const ctx = canvas.getContext('2d');
+    let visible = true;
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }).observe(canvas);
     let drag = null, dragStart = null, dragMoved = false, t = 0;
     canvas.onpointerdown = e => { drag = [e.clientX, e.clientY]; dragStart = [...drag]; dragMoved = false; canvas.setPointerCapture(e.pointerId); };
     canvas.onpointerup = () => { if (drag && !dragMoved) canvas.dispatchEvent(new Event('surfaceactivate')); drag = null; dragStart = null; };
@@ -33,7 +35,7 @@
       if (reduce) draw();
     };
     function draw() {
-      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const dpr = Math.min(devicePixelRatio || 1, matchMedia('(max-width: 560px)').matches ? 1.5 : 2);
       const w = canvas.clientWidth, h = canvas.clientHeight;
       if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -71,7 +73,7 @@
       if (!canvas.isConnected) return;
       if (!drag) { angle += spin; spin += (.0035 - spin) * .03; }
       t += .016;
-      draw();
+      if (visible) draw();
       if (!reduce) frame = requestAnimationFrame(loop);
     })();
     if (reduce) requestAnimationFrame(draw);

@@ -313,6 +313,10 @@ export default {
       return json(400, { error: 'Unknown action.' });
     } catch (error) {
       console.error(error);
+      const detail = String(error?.message || '').toLowerCase();
+      if (detail.includes('coordinator') && (detail.includes('domain') || detail.includes('permission') || detail.includes('privilege') || detail.includes('schema cache'))) {
+        return json(503, { error: 'Coordinator database setup is incomplete. Run supabase/coordinator_domains_2027.sql in Supabase SQL Editor, then refresh the admin page.' });
+      }
       return json(500, { error: 'The server could not complete that request.' });
     }
   }
