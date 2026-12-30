@@ -62,7 +62,7 @@ function loginView() {
   const surface = document.getElementById('surface');
   surface?.addEventListener('surfaceactivate', openArena);
   surface?.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openArena(); } });
-  app.insertAdjacentHTML('beforeend', `<section class="coordinator-section" aria-labelledby="coordinatorTitle"><header class="event-section-head"><h2 id="coordinatorTitle">Coordinators</h2></header><div class="coordinator-domain-grid">${['Hardware','Software'].map(domain => `<article class="coordinator-domain"><h3>${domain}</h3>${coordinatorKinds.map(([kind,title]) => `<h4>${title}</h4><ul class="coordinator-list" id="${domain.toLowerCase()}-${kind}List"><li class="event-loading">Loading names…</li></ul>`).join('')}</article>`).join('')}</div></section>`);
+  app.insertAdjacentHTML('beforeend', `<section class="coordinator-section" aria-labelledby="coordinatorTitle"><div class="coordinator-tree"><h2 class="coordinator-tree-root" id="coordinatorTitle">Coordinators</h2><div class="coordinator-domain-grid">${['Software','Hardware'].map(domain => `<article class="coordinator-domain"><h3 class="coordinator-node">${domain}</h3><div class="coordinator-role-grid">${coordinatorKinds.map(([kind,title]) => `<section class="coordinator-role"><h4 class="coordinator-node">${kind === 'faculty' ? 'Faculty' : 'Students'}</h4><ul class="coordinator-list" id="${domain.toLowerCase()}-${kind}List"><li class="event-loading">Loading names…</li></ul></section>`).join('')}</div></article>`).join('')}</div></div></section>`);
   refreshEventTimeline();
   clearInterval(homeLiveInterval);
   homeLiveInterval=setInterval(refreshEventTimeline,15000);
