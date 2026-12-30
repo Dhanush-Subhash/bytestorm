@@ -1,0 +1,16 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.vjec.bytestorm'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.vjec.bytestorm'
+        minSdk 23
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+    }
+}

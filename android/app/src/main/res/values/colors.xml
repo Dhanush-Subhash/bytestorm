@@ -1,0 +1,6 @@
+<resources>
+    <color name="brand_orange">#FF541F</color>
+    <color name="brand_ink">#141210</color>
+    <color name="brand_paper">#F2ECDF</color>
+    <color name="spinner_surface">#FFFDF7</color>
+</resources>

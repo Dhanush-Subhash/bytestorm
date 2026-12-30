@@ -1,0 +1,65 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/brand_paper">
+
+    <WebView
+        android:id="@+id/siteWebView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:overScrollMode="never"
+        android:scrollbarStyle="outsideOverlay" />
+
+    <FrameLayout
+        android:id="@+id/loadingBadge"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_gravity="top|end"
+        android:layout_margin="14dp"
+        android:background="@drawable/loading_badge"
+        android:clickable="false"
+        android:elevation="8dp"
+        android:focusable="false"
+        android:visibility="visible">
+
+        <ProgressBar
+            android:id="@+id/pageLoading"
+            style="?android:attr/progressBarStyleSmall"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_gravity="center"
+            android:contentDescription="Loading ByteStorm"
+            android:indeterminate="true"
+            android:indeterminateTint="@color/brand_orange"
+            android:indeterminateTintMode="src_in" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/loadError"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="28dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Can’t reach ByteStorm right now."
+            android:textColor="@color/brand_ink"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/retryButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:backgroundTint="@color/brand_orange"
+            android:text="Try again"
+            android:textColor="@color/brand_ink" />
+    </LinearLayout>
+</FrameLayout>
