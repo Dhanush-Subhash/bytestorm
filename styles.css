@@ -10,16 +10,8 @@ h1,h2,h3,.brand{font-weight:800;letter-spacing:-.03em;line-height:1;overflow-wra
 .topbar,footer{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 4vw}
 .topbar{border-bottom:var(--line);background:var(--paper)}
 .brand{position:relative;font-size:clamp(44px,8vw,88px)}.brand sup{font:700 11px var(--mono);background:var(--orange);border:2px solid var(--ink);padding:1px 5px;margin-left:4px;display:inline-block;transform:rotate(8deg)}
-.logo-flight{position:absolute;z-index:1;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;visibility:hidden}
-.logo-flight.plane-visible{visibility:visible}
-.flight-plane{fill:var(--plane-fill,var(--blue));stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
-body[data-view^="admin"] .logo-flight{display:none}
-@media(prefers-reduced-motion:reduce){.logo-flight,#spawnPlane{display:none}}
 .top-note,.kicker,.label{font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.08em}
 .pill{border:2px solid var(--ink);border-radius:99px;padding:6px 14px;background:var(--white);font-weight:800;font-size:13px}.pill:hover{background:var(--lime)}
-.plane-launch{display:grid;place-items:center;width:38px;height:34px;padding:4px}
-.plane-launch svg{width:18px;height:18px;fill:var(--blue);stroke:var(--ink);stroke-width:1.4;stroke-linejoin:round}
-body[data-view^="admin"] #spawnPlane{display:none}
 .ticker{overflow:hidden;background:var(--blue);color:var(--white);border-bottom:var(--line);white-space:nowrap}
 .ticker div{display:inline-flex;gap:26px;padding:7px 0;padding-right:26px;font:700 13px var(--mono);animation:tick 30s linear infinite}.ticker b{color:var(--lime)}
 @keyframes tick{to{transform:translateX(-50%)}}
@@ -242,6 +234,18 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
 
 /* Public event flow beneath team sign-in */
 .event-timeline-section{margin:74px 0 18px;padding:30px 0 18px;border-top:var(--line)}
+.prize-section{margin:64px 0 10px;padding:24px 0 10px;border-top:var(--line)}
+.prize-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+.prize-heading .kicker{margin-bottom:10px}
+.prize-heading h2{font-size:clamp(42px,6vw,72px);letter-spacing:-.06em}
+.prize-heading .sub{max-width:330px;margin:0}
+.prize-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.prize-card{min-height:170px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:18px;background:var(--white);border:var(--line);box-shadow:6px 6px 0 var(--shadow)}
+.prize-card.prize-winner{background:var(--lime)}
+.prize-card.prize-concept{background:var(--pink)}
+.prize-label,.prize-domain{font:700 10px var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.prize-card strong{font-size:clamp(32px,4vw,48px);letter-spacing:-.05em}
+.prize-note{margin-top:16px;padding:12px 14px;background:var(--paper);border:2px dashed var(--ink);font-size:13px;font-weight:700}
 .event-section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:24px}
 .event-section-head h2{font-size:clamp(38px,5vw,62px)}
 .event-section-head .kicker{margin-bottom:10px}
@@ -286,6 +290,8 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
 .timeline-row-actions .button{padding:7px 10px}
 
 @media(max-width:700px){
+  .prize-section{margin-top:46px}
+  .prize-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .event-timeline-section{margin-top:50px}
   .event-flow{gap:24px}
   .flow-step{flex-basis:min(78vw,320px)}
@@ -300,6 +306,7 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
   .team-award-form{grid-template-columns:1fr}
   .hall-of-fame-grid{grid-template-columns:1fr}
 }
+@media(max-width:420px){.prize-grid{grid-template-columns:1fr}.prize-card{min-height:135px}}
 
 /* Software / hardware question on the create-team form */
 .track{border:0;margin:0 0 14px;padding:0;min-width:0}

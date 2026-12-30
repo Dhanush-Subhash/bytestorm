@@ -9,9 +9,6 @@ let teamTimerInterval;
 let teamSyncInterval;
 let homeLiveInterval;
 let arenaLiveInterval;
-let logoPlaneSpawn = null;
-let logoPlaneHideTimer = null;
-let logoPlaneNextTimer = null;
 const passNoticeShown = new Set();
 async function api(action, data = {}, token = '') {
   const response = await fetch(API_URL, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ action, ...data }) });
@@ -35,30 +32,6 @@ function esc(value) { return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp
 function initials(name) { return String(name).trim().split(/\s+/).slice(0,2).map(part => part[0] || '').join('').toUpperCase(); }
 function code() { const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return Array.from({length:6},() => alphabet[Math.floor(Math.random()*alphabet.length)]).join(''); }
 function routeIsAdmin() { const path = location.pathname.replace(/\/$/,''); return path === '/admin' || path.startsWith('/admin/') || new URLSearchParams(location.search).get('admin') === '1'; }
-function initLogoPlane() {
-  if (routeIsAdmin() || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const logo = document.querySelector('.logo-flight'), motion = document.getElementById('logoPlaneMotion');
-  if (!logo || !motion) return;
-  const colors = ['#244cff', '#ff541f', '#c6f432', '#ff9ecf'];
-  let lastColor = '';
-  const range = (min, max) => min + Math.random() * (max - min);
-  const appear = () => {
-    clearTimeout(logoPlaneHideTimer);
-    clearTimeout(logoPlaneNextTimer);
-    let color;
-    do { color = colors[Math.floor(Math.random() * colors.length)]; } while (colors.length > 1 && color === lastColor);
-    lastColor = color;
-    logo.style.setProperty('--plane-fill', color);
-    logo.classList.add('plane-visible');
-    motion.beginElement();
-    logoPlaneHideTimer = setTimeout(() => {
-      logo.classList.remove('plane-visible');
-      logoPlaneNextTimer = setTimeout(appear, range(50000, 70000));
-    }, 4600);
-  };
-  logoPlaneSpawn = appear;
-  logoPlaneNextTimer = setTimeout(appear, range(15000, 60000));
-}
 function loginView() {
   document.title = 'ByteStorm — Team Portal';
   app.innerHTML = `<section class="hero">
@@ -69,6 +42,16 @@ function loginView() {
     </div>
     <figure class="plot"><canvas id="surface" role="button" tabindex="0" aria-label="Open live event team view. Drag to rotate the surface."></canvas><figcaption>&gt;&gt; event.live <span>click for teams · drag to spin</span></figcaption></figure>
     <section class="card auth-card"><h2>Get in here.</h2><p class="sub">Sign in with your team code, start a team, or join one.</p><div class="tab-row"><button class="tab active" data-tab="login">Team login</button><button class="tab" data-tab="create">Create team</button><button class="tab" data-tab="join">Join team</button></div><div id="formSlot"></div></section>
+  </section>
+  <section class="prize-section" aria-labelledby="prizeTitle">
+    <header class="prize-heading"><div><p class="kicker">ByteStorm 2027 awards</p><h2 id="prizeTitle">₹8,000 prize pool</h2></div><p class="sub">Rewards across Hardware, Software, and the best concept.</p></header>
+    <div class="prize-grid">
+      <article class="prize-card prize-winner"><span class="prize-label">Hardware winner</span><strong>₹2,000</strong><span class="prize-domain">Hardware</span></article>
+      <article class="prize-card prize-winner"><span class="prize-label">Software winner</span><strong>₹2,000</strong><span class="prize-domain">Software</span></article>
+      <article class="prize-card"><span class="prize-label">Runner-up</span><strong>₹1,000</strong><span class="prize-domain">Each domain</span></article>
+      <article class="prize-card prize-concept"><span class="prize-label">Best concept</span><strong>₹1,000</strong><span class="prize-domain">Special award</span></article>
+    </div>
+    <p class="prize-note">The awards listed total ₹7,000. ₹1,000 of the announced pool is not assigned yet.</p>
   </section>
   <section class="event-timeline-section" aria-labelledby="eventTimelineTitle">
     <header class="event-section-head"><div><p class="kicker">The day, in motion</p><h2 id="eventTimelineTitle">Event timeline</h2></div><p class="sub">A quick map of what the teams will move through.</p></header>
@@ -459,8 +442,6 @@ function adminCard(team) {
 function lastLogin(team){const latest=team.members.map(member=>member.lastLoginAt||member.joinedAt).filter(Boolean).sort((a,b)=>b-a)[0];return latest?new Date(latest).toLocaleString(): '—';}
 async function init(){
   if(routeIsAdmin()){if(sessionStorage.getItem('matrix27.admin')) await adminDashboard(); else adminLoginView();return;}
-  initLogoPlane();
-  document.getElementById('spawnPlane')?.addEventListener('click', () => logoPlaneSpawn?.());
   try {
     const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY) || 'null');
     if (saved?.token) {
