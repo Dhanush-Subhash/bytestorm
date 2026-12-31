@@ -246,17 +246,6 @@ export default {
         return json(200, { ok: true });
       }
 
-      if (action === 'restartCompetition') {
-        if (session?.type !== 'admin') return json(401, { error: 'Admin sign-in required.' });
-        const teams = await db('teams?select=id');
-        if (teams.length) {
-          const ids = teams.map(team => encodeURIComponent(team.id)).join(',');
-          await db(`teams?id=in.(${ids})`, { method: 'PATCH', body: JSON.stringify({ tasks: [false, false, false], task_elapsed_ms: [null, null, null], team_timer_frozen_ms: null, award_rank: null }) });
-        }
-        await db('competition_control?id=eq.1', { method: 'PATCH', body: JSON.stringify({ is_finished: false, is_running: false, started_at: null, accumulated_ms: 0, updated_at: new Date().toISOString() }) });
-        return json(200, { ok: true });
-      }
-
       if (action === 'timerControl') {
         if (session?.type !== 'admin') return json(401, { error: 'Admin sign-in required.' });
         const mode = String(input.mode || '');

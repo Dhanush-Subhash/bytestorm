@@ -123,3 +123,25 @@
     }
   };
 })();
+
+// Paper plane orbiting the header logo: passes in front along the bottom, behind along the top
+(() => {
+  const brand = document.querySelector('.topbar .brand');
+  if (!brand || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  brand.insertAdjacentHTML('beforeend', '<svg class="paper-plane" viewBox="0 0 48 32" aria-hidden="true"><path d="M46 16 2 2l11 14L2 30z"/><path d="M46 16H13" fill="none"/></svg>');
+  const plane = brand.lastElementChild;
+  const first = brand.querySelector('.byte'), last = brand.querySelector('sup');
+  const frame = now => {
+    const left = first.offsetLeft, right = last.offsetLeft + last.offsetWidth;
+    const cx = (left + right) / 2, cy = first.offsetTop + first.offsetHeight / 2;
+    const rx = Math.min((right - left) / 2 + 24, brand.clientWidth / 2 - 18), ry = first.offsetHeight * .52;
+    const t = now / 6000 * Math.PI * 2;
+    const x = cx + Math.cos(t) * rx, y = cy + Math.sin(t) * ry;
+    const dx = -Math.sin(t) * rx, dy = Math.cos(t) * ry;
+    const depth = Math.sin(t);
+    plane.style.zIndex = depth > 0 ? 2 : -1;
+    plane.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) rotate(${Math.atan2(dy, dx)}rad) scale(${1 + depth * .2}) scaleY(${dx < 0 ? -1 : 1})`;
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+})();
