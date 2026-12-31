@@ -45,14 +45,15 @@ function loginView() {
     <section class="card auth-card"><h2>Get in here.</h2><p class="sub">Sign in with your team code, start a team, or join one.</p><div class="tab-row"><button class="tab active" data-tab="login">Team login</button><button class="tab" data-tab="create">Create team</button><button class="tab" data-tab="join">Join team</button></div><div id="formSlot"></div></section>
   </section>
   <section class="prize-section" aria-labelledby="prizeTitle">
-    <header class="prize-heading"><div><p class="kicker">ByteStorm 2027 awards</p><h2 id="prizeTitle">₹8,000 prize pool</h2></div><p class="sub">Rewards across Hardware, Software, and the best concept.</p></header>
+    <header class="prize-heading"><div><p class="kicker">ByteStorm 2027 awards</p><h2 id="prizeTitle">₹12,000 prize pool</h2></div><p class="sub">Rewards across Hardware, Software, and the best concept.</p></header>
     <div class="prize-grid">
-      <article class="prize-card prize-winner"><span class="prize-label">Hardware winner</span><strong>₹2,000</strong><span class="prize-domain">Hardware</span></article>
-      <article class="prize-card prize-winner"><span class="prize-label">Software winner</span><strong>₹2,000</strong><span class="prize-domain">Software</span></article>
-      <article class="prize-card"><span class="prize-label">Runner-up</span><strong>₹1,000</strong><span class="prize-domain">Each domain</span></article>
-      <article class="prize-card prize-concept"><span class="prize-label">Best concept</span><strong>₹1,000</strong><span class="prize-domain">Special award</span></article>
+      <article class="prize-card prize-winner"><span class="prize-label">Hardware winner</span><strong>₹4,000</strong><span class="prize-domain">Hardware</span></article>
+      <article class="prize-card prize-winner"><span class="prize-label">Software winner</span><strong>₹3,000</strong><span class="prize-domain">Software</span></article>
+      <article class="prize-card"><span class="prize-label">Hardware runner-up</span><strong>₹2,000</strong><span class="prize-domain">Hardware</span></article>
+      <article class="prize-card"><span class="prize-label">Software runner-up</span><strong>₹1,500</strong><span class="prize-domain">Software</span></article>
+      <article class="prize-card prize-concept"><span class="prize-label">Best concept · Hardware</span><strong>₹1,000</strong><span class="prize-domain">Special award</span></article>
+      <article class="prize-card prize-concept"><span class="prize-label">Best concept · Software</span><strong>₹500</strong><span class="prize-domain">Special award</span></article>
     </div>
-    <p class="prize-note">The awards listed total ₹7,000. ₹1,000 of the announced pool is not assigned yet.</p>
   </section>
   <section class="event-timeline-section" aria-labelledby="eventTimelineTitle">
     <header class="event-section-head"><div><p class="kicker">The day, in motion</p><h2 id="eventTimelineTitle">Event timeline</h2></div><p class="sub">A quick map of what the teams will move through.</p></header>

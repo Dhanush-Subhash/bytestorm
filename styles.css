@@ -239,7 +239,7 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
 .prize-heading .kicker{margin-bottom:10px}
 .prize-heading h2{font-size:clamp(42px,6vw,72px);letter-spacing:-.06em}
 .prize-heading .sub{max-width:330px;margin:0}
-.prize-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.prize-grid{display:grid;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:14px}
 .prize-card{min-height:170px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:18px;background:var(--white);color:var(--ink);border:3px solid var(--orange);box-shadow:6px 6px 0 var(--orange)}
 .prize-card.prize-winner{background:var(--lime);color:#141210;border-color:#141210}
 .prize-card.prize-concept{background:var(--pink);color:#141210;border-color:#141210}
@@ -291,7 +291,7 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
 
 @media(max-width:700px){
   .prize-section{margin-top:46px}
-  .prize-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .prize-grid{grid-template-rows:none;grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
   .event-timeline-section{margin-top:50px}
   .event-flow{gap:24px}
   .flow-step{flex-basis:min(78vw,320px)}
