@@ -362,7 +362,7 @@ body{background-image:radial-gradient(var(--grid) 1.2px,transparent 1.3px)}
 .coordinator-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;margin:10px 0 22px}
 .coordinator-add-label{display:grid;gap:6px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
 .coordinator-form input{height:42px;border:var(--line);background:var(--white);padding:0 12px;width:100%;max-width:none;font-size:15px}
-@media(max-width:680px){.coordinator-domain-grid,.admin-coordinator-grid{grid-template-columns:1fr}.coordinator-domain-grid{padding-top:0;gap:40px}.coordinator-domain-grid:before,.coordinator-domain:before{display:none}.coordinator-role-grid{gap:12px}.coordinator-edit-form{flex-wrap:wrap}.coordinator-edit-form .admin-search{flex:1 1 100%}}
+@media(max-width:700px){.coordinator-domain-grid,.admin-coordinator-grid{grid-template-columns:1fr}.coordinator-domain-grid{padding-top:0;gap:40px}.coordinator-domain-grid:before,.coordinator-domain:before{display:none}.coordinator-role-grid{gap:12px}.coordinator-edit-form{flex-wrap:wrap}.coordinator-edit-form .admin-search{flex:1 1 100%}}
 
 /* ---------- modern and smooth: same palette, fonts and layout ---------- */
 :root{--line:2px solid var(--ink);--r:18px;--r-sm:12px}
@@ -414,3 +414,20 @@ a,button,input,select,textarea,summary{touch-action:manipulation;-webkit-tap-hig
 .partner-logos img{height:52px;width:auto}
 @media(max-width:800px){.masthead{grid-template-columns:minmax(0,1fr);justify-items:center;gap:8px}.topbar .masthead .brand{grid-column:1}.college-logo{grid-row:3;width:170px}.theme-top{grid-column:1;grid-row:1}.topbar .masthead .brand{grid-row:2}}
 @media(max-width:560px){.partner-logos{gap:14px;padding:8px 12px}.partner-logos img{height:40px}}
+
+/* Coordinator connectors: meet the column centres (gap is 30px, stems 2px) */
+.coordinator-domain-grid:before{left:calc(25% - 8.5px);right:calc(25% - 8.5px)}
+/* Clickable names and the details card */
+.coordinator-list li{padding:0}
+.coordinator-list button{border:0;background:none;color:inherit;font:inherit;padding:10px 15px;cursor:pointer;overflow-wrap:anywhere}
+.coordinator-list li:hover{background:var(--lime);color:var(--on)}
+.coordinator-card{margin:auto;width:min(360px,92vw);padding:24px;border:var(--line);border-radius:var(--r);background:var(--white);color:var(--ink);box-shadow:6px 6px 0 var(--shadow);overflow-wrap:anywhere}
+.coordinator-card::backdrop{background:#111c}
+.coordinator-card h3{font-size:28px;margin:0 0 6px}
+.coordinator-card dt{margin-top:14px;font:700 11px var(--mono);text-transform:uppercase}
+.coordinator-card dd{margin:4px 0 0}.coordinator-card a{color:inherit}
+.coordinator-card form{margin-top:20px}
+.coordinator-form>.admin-search,.coordinator-form>.coordinator-add-label{grid-column:1/-1;min-width:0}
+.coordinator-form>button{grid-column:1/-1;justify-self:start}
+.coordinator-edit-form{flex-wrap:wrap}.coordinator-edit-form .admin-search{flex:1 1 100%}
+.coordinator-tree-root:after{height:41px}

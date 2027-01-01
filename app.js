@@ -82,20 +82,46 @@ async function refreshEventTimeline() {
   catch { renderTimeline([]); renderHallOfFame(null, true); renderCoordinators(); }
 }
 const coordinatorKinds = [['faculty', 'Faculty coordinators'], ['student', 'Student coordinators']];
+const GOD_NAME = 'sharan sayi kiran';
+let godMode = false;
+let coordinatorPeople = [];
+const isSharan = name => String(name).trim().replace(/\s+/g, ' ').toLowerCase() === GOD_NAME;
+const coordinatorLabel = person => godMode && isSharan(person.name) ? 'God Sharan' : person.name;
+function showCoordinator(person) {
+  document.getElementById('coordinatorCard')?.remove();
+  const rows = [['About', esc(person.details || '')],
+    ['Phone', person.phone ? `<a href="tel:${esc(person.phone.replace(/[^+\d]/g, ''))}">${esc(person.phone)}</a>` : ''],
+    ['Email', person.email ? `<a href="mailto:${esc(person.email)}">${esc(person.email)}</a>` : '']].filter(row => row[1]);
+  document.body.insertAdjacentHTML('beforeend', `<dialog class="coordinator-card" id="coordinatorCard" aria-labelledby="coordinatorCardName"><h3 id="coordinatorCardName">${esc(coordinatorLabel(person))}</h3><p class="sub">${esc(person.domain)} · ${person.kind === 'faculty' ? 'Faculty' : 'Student'} coordinator</p>${rows.length ? `<dl>${rows.map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join('')}</dl>` : '<p>Details will be added soon.</p>'}<form method="dialog"><button class="button">Close</button></form></dialog>`);
+  document.getElementById('coordinatorCard').showModal();
+}
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-coordinator]');
+  if (!button) return;
+  const person = coordinatorPeople.find(item => String(item.id) === button.dataset.coordinator);
+  if (!person) return;
+  if (isSharan(person.name)) { godMode = true; button.textContent = 'God Sharan'; }
+  showCoordinator(person);
+});
 function renderCoordinators(people) {
+  coordinatorPeople = people || [];
   ['Hardware','Software'].forEach(domain => coordinatorKinds.forEach(([kind]) => {
     const target = document.getElementById(`${domain.toLowerCase()}-${kind}List`);
     if (!target) return;
     const names = (people || []).filter(person => person.kind === kind && person.domain === domain);
-    setHTML(target, names.length ? names.map(person => `<li>${esc(person.name)}</li>`).join('') : '<li class="event-loading">Names will be announced soon.</li>');
+    setHTML(target, names.length ? names.map(person => `<li><button type="button" data-coordinator="${esc(person.id)}">${esc(coordinatorLabel(person))}</button></li>`).join('') : '<li class="event-loading">Names will be announced soon.</li>');
   }));
 }
+function coordinatorDetailInputs(person = {}) {
+  return `<input class="admin-search" name="details" maxlength="200" placeholder="About: role, department, class" aria-label="About" value="${esc(person.details || '')}"><input class="admin-search" name="phone" type="tel" maxlength="20" placeholder="Phone (shown publicly)" aria-label="Phone" value="${esc(person.phone || '')}"><input class="admin-search" name="email" type="email" maxlength="100" placeholder="Email (shown publicly)" aria-label="Email" value="${esc(person.email || '')}">`;
+}
+const coordinatorDetails = form => ({ details: form.elements.details.value, phone: form.elements.phone.value, email: form.elements.email.value });
 function adminCoordinatorRow(person) {
-  return `<li data-id="${esc(person.id)}" data-domain="${esc(person.domain)}" data-kind="${esc(person.kind)}"><span class="coordinator-name">${esc(person.name)}</span><div class="coordinator-row-actions"><button class="button" type="button" data-edit-coordinator>Edit</button><button class="button hot team-delete-button" type="button" data-delete-coordinator>Delete</button></div></li>`;
+  return `<li data-id="${esc(person.id)}" data-domain="${esc(person.domain)}" data-kind="${esc(person.kind)}" data-person="${esc(JSON.stringify(person))}"><span class="coordinator-name">${esc(person.name)}</span><div class="coordinator-row-actions"><button class="button" type="button" data-edit-coordinator>Edit</button><button class="button hot team-delete-button" type="button" data-delete-coordinator>Delete</button></div></li>`;
 }
 function adminCoordinatorEditor(people) {
   if (!people) return '<p class="admin-note">Coordinator storage is not ready. For a new setup, run <code>supabase/coordinators.sql</code>. If the table already exists, run <code>supabase/coordinator_domains_2027.sql</code> to enable the Hardware and Software lists, then refresh this page.</p>';
-  return `<section class="card"><h2>Coordinators by domain</h2><div class="admin-coordinator-grid">${['Hardware','Software'].map(domain => `<section class="coordinator-admin-domain"><h3>${domain}</h3>${coordinatorKinds.map(([kind, title]) => `<h4>${title}</h4><ul class="coordinator-admin" id="coordinator-${domain.toLowerCase()}-${kind}">${people.filter(person => person.kind === kind && person.domain === domain).map(adminCoordinatorRow).join('')}</ul><form class="coordinator-form" data-domain="${domain}" data-kind="${kind}" data-list="coordinator-${domain.toLowerCase()}-${kind}"><label class="coordinator-add-label">Add a ${kind} coordinator<input class="admin-search" name="person" maxlength="60" required placeholder="${kind === 'faculty' ? 'Faculty' : 'Student'} coordinator name" aria-label="${domain} ${title}: new name"></label><button class="button" type="submit">Add ${kind}</button></form>`).join('')}</section>`).join('')}</div></section>`;
+  return `<section class="card"><h2>Coordinators by domain</h2><div class="admin-coordinator-grid">${['Hardware','Software'].map(domain => `<section class="coordinator-admin-domain"><h3>${domain}</h3>${coordinatorKinds.map(([kind, title]) => `<h4>${title}</h4><ul class="coordinator-admin" id="coordinator-${domain.toLowerCase()}-${kind}">${people.filter(person => person.kind === kind && person.domain === domain).map(adminCoordinatorRow).join('')}</ul><form class="coordinator-form" data-domain="${domain}" data-kind="${kind}" data-list="coordinator-${domain.toLowerCase()}-${kind}"><label class="coordinator-add-label">Add a ${kind} coordinator<input class="admin-search" name="person" maxlength="60" required placeholder="${kind === 'faculty' ? 'Faculty' : 'Student'} coordinator name" aria-label="${domain} ${title}: new name"></label>${coordinatorDetailInputs()}<button class="button" type="submit">Add ${kind}</button></form>`).join('')}</section>`).join('')}</div></section>`;
 }
 function bindCoordinatorEditor() {
   const token = () => sessionStorage.getItem('matrix27.admin');
@@ -104,7 +130,7 @@ function bindCoordinatorEditor() {
     const button = form.querySelector('button');
     button.disabled = true;
     try {
-      const result = await api('addCoordinator', { kind: form.dataset.kind, domain: form.dataset.domain, name: form.elements.person.value }, token());
+      const result = await api('addCoordinator', { kind: form.dataset.kind, domain: form.dataset.domain, name: form.elements.person.value, ...coordinatorDetails(form) }, token());
       if (!result.coordinator?.id) throw new Error('The server did not confirm the coordinator was saved. Refresh the list and check before trying again.');
       const list = document.getElementById(form.dataset.list);
       if (!list) throw new Error('The coordinator list changed. Refresh the admin page and try again.');
@@ -119,14 +145,14 @@ function bindCoordinatorEditor() {
     if (edit) {
       const row = edit.closest('li');
       const name = row.querySelector('.coordinator-name').textContent;
-      row.innerHTML = `<form class="coordinator-edit-form" data-original="${esc(name)}"><input class="admin-search" name="person" maxlength="60" required aria-label="Edit coordinator name" value="${esc(name)}"><select class="admin-search" name="kind" aria-label="Coordinator type"><option value="faculty" ${row.dataset.kind==='faculty'?'selected':''}>Faculty</option><option value="student" ${row.dataset.kind==='student'?'selected':''}>Student</option></select><select class="admin-search" name="domain" aria-label="Coordinator domain"><option ${row.dataset.domain==='Hardware'?'selected':''}>Hardware</option><option ${row.dataset.domain==='Software'?'selected':''}>Software</option></select><button class="button" type="submit">Save</button><button class="button" type="button" data-cancel-edit>Cancel</button></form>`;
+      row.innerHTML = `<form class="coordinator-edit-form" data-original="${esc(name)}"><input class="admin-search" name="person" maxlength="60" required aria-label="Edit coordinator name" value="${esc(name)}">${coordinatorDetailInputs(JSON.parse(row.dataset.person))}<select class="admin-search" name="kind" aria-label="Coordinator type"><option value="faculty" ${row.dataset.kind==='faculty'?'selected':''}>Faculty</option><option value="student" ${row.dataset.kind==='student'?'selected':''}>Student</option></select><select class="admin-search" name="domain" aria-label="Coordinator domain"><option ${row.dataset.domain==='Hardware'?'selected':''}>Hardware</option><option ${row.dataset.domain==='Software'?'selected':''}>Software</option></select><button class="button" type="submit">Save</button><button class="button" type="button" data-cancel-edit>Cancel</button></form>`;
       row.querySelector('input').focus();
       return;
     }
     const cancel = event.target.closest('[data-cancel-edit]');
     if (cancel) {
       const row = cancel.closest('li');
-      const person = { id: row.dataset.id, name: cancel.closest('form').dataset.original, domain: row.dataset.domain, kind: row.dataset.kind };
+      const person = JSON.parse(row.dataset.person);
       row.outerHTML = adminCoordinatorRow(person);
       return;
     }
@@ -145,7 +171,7 @@ function bindCoordinatorEditor() {
     const row = form.closest('li'), button = form.querySelector('[type=submit]');
     button.disabled = true;
     try {
-      await api('updateCoordinator', { id: row.dataset.id, name: form.elements.person.value, domain: form.elements.domain.value, kind: form.elements.kind.value }, token());
+      await api('updateCoordinator', { id: row.dataset.id, name: form.elements.person.value, domain: form.elements.domain.value, kind: form.elements.kind.value, ...coordinatorDetails(form) }, token());
       notify('Coordinator updated.');
       await adminDashboard();
     } catch (error) { notify(error.message); button.disabled = false; }
