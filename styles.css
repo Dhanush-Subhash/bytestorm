@@ -403,3 +403,14 @@ a,button,input,select,textarea,summary{touch-action:manipulation;-webkit-tap-hig
 @media(max-width:680px){.coordinator-role-grid{gap:12px}.coordinator-role-grid:before{left:calc(25% - 4px);right:calc(25% - 4px)}}
 
 .paper-plane{position:absolute;left:0;top:0;width:clamp(28px,5vw,64px);height:auto;pointer-events:none;overflow:visible;fill:var(--white);stroke:var(--ink);stroke-width:3;stroke-linejoin:round}
+
+/* College logo: bottom-left of the title. Theme switch: top-right corner */
+.masthead{flex:0 0 100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:16px}
+.topbar .masthead .brand{grid-column:2;grid-row:1}
+.college-logo{grid-column:1;grid-row:1;justify-self:start;width:min(210px,100%);height:auto;background:#fff;padding:6px 8px;border:2px solid var(--ink);border-radius:6px}
+.theme-top{grid-column:3;grid-row:1;justify-self:end;align-self:start;color:var(--ink)}
+.theme-top:hover{color:var(--on)}
+.partner-logos{display:flex;flex-wrap:wrap;align-items:center;gap:20px;background:#fff;padding:10px 18px;border-radius:8px}
+.partner-logos img{height:52px;width:auto}
+@media(max-width:800px){.masthead{grid-template-columns:minmax(0,1fr);justify-items:center;gap:8px}.topbar .masthead .brand{grid-column:1}.college-logo{grid-row:3;width:170px}.theme-top{grid-column:1;grid-row:1}.topbar .masthead .brand{grid-row:2}}
+@media(max-width:560px){.partner-logos{gap:14px;padding:8px 12px}.partner-logos img{height:40px}}

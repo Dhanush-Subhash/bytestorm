@@ -20,12 +20,22 @@
 <body>
   <div class="curtain" aria-hidden="true"><i></i><i></i><i></i></div>
   <header class="topbar">
-    <a class="brand" href="/" aria-label="ByteStorm home"><span class="byte">Byte</span><svg class="bolt" viewBox="0 0 60 100" aria-hidden="true"><path d="M36 3 6 57h19L18 97l37-58H34L50 3z"/></svg><span class="storm">Storm</span><sup>27</sup></a>
+    <div class="masthead">
+      <img class="college-logo" src="logos/vjec.png" alt="Vimal Jyothi Engineering College (Autonomous)">
+      <a class="brand" href="/" aria-label="ByteStorm home"><span class="byte">Byte</span><svg class="bolt" viewBox="0 0 60 100" aria-hidden="true"><path d="M36 3 6 57h19L18 97l37-58H34L50 3z"/></svg><span class="storm">Storm</span><sup>27</sup></a>
+      <button class="pill theme-top" id="themeToggle" type="button"></button>
+    </div>
     <span class="top-note">VJEC hackathon · team portal</span>
-    <div class="top-actions"><button class="pill" id="themeToggle" type="button"></button></div>
   </header>
   <main id="app"></main>
-  <footer><span>VJEC · ByteStorm 2027</span></footer>
+  <footer>
+    <span>VJEC · ByteStorm 2027</span>
+    <div class="partner-logos">
+      <img src="logos/cas.png" alt="IEEE Circuits and Systems Society">
+      <img src="logos/sps.png" alt="IEEE Signal Processing Society">
+      <img src="logos/ieee.png" alt="IEEE">
+    </div>
+  </footer>
   <a class="admin-access" href="/admin" aria-label="Admin access"><span aria-hidden="true"></span></a>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="fx.js"></script>
